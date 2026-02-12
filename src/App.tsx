@@ -1,0 +1,1002 @@
+import { useState, useCallback, useRef, useEffect } from "react";
+
+// --- Types ---
+type ImageData = {
+  url: string;
+  file: File;
+  width: number;
+  height: number;
+};
+
+type ProcessingState = "idle" | "processing" | "done" | "error";
+
+type BatchMode = "single" | "batch-3x4k" | "batch-5x2k" | "batch-10x1080";
+
+type BatchResult = {
+  url: string;
+  name: string;
+  width: number;
+  height: number;
+};
+
+// --- Batch Configuration ---
+const BATCH_CONFIGS = {
+  single: { pairs: 1, maxDimension: 4096, maxFileSize: 25 * 1024 * 1024, label: "Single Image (4K)" },
+  "batch-3x4k": { pairs: 3, maxDimension: 4096, maxFileSize: 25 * 1024 * 1024, label: "3 Pairs (4K)" },
+  "batch-5x2k": { pairs: 5, maxDimension: 2048, maxFileSize: 10 * 1024 * 1024, label: "5 Pairs (2K)" },
+  "batch-10x1080": { pairs: 10, maxDimension: 1920, maxFileSize: 7 * 1024 * 1024, label: "10 Pairs (1080p)" },
+} as const;
+
+// --- High-Quality Multi-Step Downscale ---
+// Uses mipmapping approach: halve repeatedly until within 2x of target,
+// then final resize with imageSmoothingQuality: 'high' (browser Lanczos).
+// This prevents aliasing and preserves detail far better than a single resize.
+function highQualityDownscale(img: HTMLImageElement, maxDim: number): { canvas: HTMLCanvasElement; width: number; height: number } {
+  let { width, height } = img;
+
+  // Calculate target dimensions maintaining aspect ratio
+  if (width <= maxDim && height <= maxDim) {
+    // No scaling needed
+    const c = document.createElement("canvas");
+    c.width = width;
+    c.height = height;
+    const ctx = c.getContext("2d")!;
+    ctx.drawImage(img, 0, 0);
+    return { canvas: c, width, height };
+  }
+
+  const scale = maxDim / Math.max(width, height);
+  const targetW = Math.round(width * scale);
+  const targetH = Math.round(height * scale);
+
+  // Multi-step halving (mipmapping)
+  // Each step halves the image — this is equivalent to area averaging
+  // for 2x reduction, which is mathematically optimal per Nyquist
+  let currentCanvas = document.createElement("canvas");
+  currentCanvas.width = width;
+  currentCanvas.height = height;
+  let ctx = currentCanvas.getContext("2d")!;
+  ctx.drawImage(img, 0, 0);
+
+  let currentW = width;
+  let currentH = height;
+
+  // Halve until we're within 2x of target
+  while (currentW > targetW * 2 || currentH > targetH * 2) {
+    const halfW = Math.max(Math.round(currentW / 2), targetW);
+    const halfH = Math.max(Math.round(currentH / 2), targetH);
+
+    const nextCanvas = document.createElement("canvas");
+    nextCanvas.width = halfW;
+    nextCanvas.height = halfH;
+    const nextCtx = nextCanvas.getContext("2d")!;
+
+    // Use high quality for each halving step
+    nextCtx.imageSmoothingEnabled = true;
+    nextCtx.imageSmoothingQuality = "high";
+    nextCtx.drawImage(currentCanvas, 0, 0, halfW, halfH);
+
+    currentCanvas = nextCanvas;
+    currentW = halfW;
+    currentH = halfH;
+  }
+
+  // Final step: resize to exact target using browser's best interpolation
+  // (imageSmoothingQuality: 'high' uses Lanczos in Chrome/Edge, similar in Firefox)
+  if (currentW !== targetW || currentH !== targetH) {
+    const finalCanvas = document.createElement("canvas");
+    finalCanvas.width = targetW;
+    finalCanvas.height = targetH;
+    const finalCtx = finalCanvas.getContext("2d")!;
+    finalCtx.imageSmoothingEnabled = true;
+    finalCtx.imageSmoothingQuality = "high";
+    finalCtx.drawImage(currentCanvas, 0, 0, targetW, targetH);
+    return { canvas: finalCanvas, width: targetW, height: targetH };
+  }
+
+  return { canvas: currentCanvas, width: currentW, height: currentH };
+}
+
+export function App() {
+  // --- State ---
+  const [batchMode, setBatchMode] = useState<BatchMode>("single");
+  const [whiteImages, setWhiteImages] = useState<ImageData[]>([]);
+  const [blackImages, setBlackImages] = useState<ImageData[]>([]);
+  const [batchResults, setBatchResults] = useState<BatchResult[]>([]);
+  const [resultUrl, setResultUrl] = useState<string | null>(null);
+  const [processingState, setProcessingState] = useState<ProcessingState>("idle");
+  const [errorMsg, setErrorMsg] = useState("");
+  const [progress, setProgress] = useState(0);
+  const [currentPairIndex, setCurrentPairIndex] = useState(0);
+
+  // Preview Controls
+  const [previewBg, setPreviewBg] = useState<"checker" | "white" | "black" | "color">("checker");
+  const [customColor, setCustomColor] = useState("#FF6B6B");
+
+  // UI State
+  const [dragOverWhite, setDragOverWhite] = useState(false);
+  const [dragOverBlack, setDragOverBlack] = useState(false);
+  const [autoScaleDown, setAutoScaleDown] = useState(true);
+  const resultSectionRef = useRef<HTMLDivElement>(null);
+  const [resultDimensions, setResultDimensions] = useState({ w: 0, h: 0 });
+  const [fileSize, setFileSize] = useState("");
+
+  // --- Helpers ---
+  const config = BATCH_CONFIGS[batchMode];
+  const isBatchMode = batchMode !== "single";
+  const whiteImage = whiteImages[0] || null;
+  const blackImage = blackImages[0] || null;
+
+  const formatBytes = (bytes: number) => {
+    if (bytes < 1024) return bytes + " B";
+    if (bytes < 1048576) return (bytes / 1024).toFixed(1) + " KB";
+    return (bytes / 1048576).toFixed(2) + " MB";
+  };
+
+  const validateFile = (file: File): string | null => {
+    if (file.size > config.maxFileSize) {
+      return `File too large (${formatBytes(file.size)}). Maximum is ${formatBytes(config.maxFileSize)}.`;
+    }
+    if (!file.type.startsWith("image/")) {
+      return "Invalid file type. Please upload an image (PNG, JPG, WebP).";
+    }
+    return null;
+  };
+
+  const validateDimensions = (width: number, height: number): string | null => {
+    if (width > config.maxDimension || height > config.maxDimension) {
+      return `Image too large (${width}×${height}). Maximum dimension is ${config.maxDimension}px.`;
+    }
+    return null;
+  };
+
+  // Scale down an <img> element and return a new blob URL + dimensions
+  const scaleDownImage = (img: HTMLImageElement): { url: string; width: number; height: number } => {
+    const { canvas, width, height } = highQualityDownscale(img, config.maxDimension);
+    const url = canvas.toDataURL("image/png");
+    return { url, width, height };
+  };
+
+  const needsScaling = (width: number, height: number) =>
+    width > config.maxDimension || height > config.maxDimension;
+
+  const loadImage = useCallback(
+    (file: File, setter: (img: ImageData) => void) => {
+      const fileError = validateFile(file);
+      if (fileError) {
+        setErrorMsg(fileError);
+        setProcessingState("error");
+        return;
+      }
+
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        if (needsScaling(img.width, img.height)) {
+          if (autoScaleDown) {
+            // Auto scale down using high-quality multi-step resize
+            const scaled = scaleDownImage(img);
+            URL.revokeObjectURL(url);
+            setter({ url: scaled.url, file, width: scaled.width, height: scaled.height });
+          } else {
+            const dimError = validateDimensions(img.width, img.height);
+            if (dimError) {
+              URL.revokeObjectURL(url);
+              setErrorMsg(dimError);
+              setProcessingState("error");
+              return;
+            }
+            setter({ url, file, width: img.width, height: img.height });
+          }
+        } else {
+          setter({ url, file, width: img.width, height: img.height });
+        }
+      };
+      img.src = url;
+    },
+    [config.maxFileSize, config.maxDimension, autoScaleDown]
+  );
+
+  const loadMultipleImages = useCallback(
+    (files: FileList, setter: (imgs: ImageData[]) => void) => {
+      const fileArray = Array.from(files).slice(0, config.pairs);
+      const loaded: ImageData[] = [];
+
+      fileArray.forEach((file) => {
+        const fileError = validateFile(file);
+        if (fileError) {
+          setErrorMsg(fileError);
+          setProcessingState("error");
+          return;
+        }
+
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+          if (needsScaling(img.width, img.height)) {
+            if (autoScaleDown) {
+              const scaled = scaleDownImage(img);
+              URL.revokeObjectURL(url);
+              loaded.push({ url: scaled.url, file, width: scaled.width, height: scaled.height });
+            } else {
+              const dimError = validateDimensions(img.width, img.height);
+              if (dimError) {
+                URL.revokeObjectURL(url);
+                setErrorMsg(dimError);
+                setProcessingState("error");
+                return;
+              }
+              loaded.push({ url, file, width: img.width, height: img.height });
+            }
+          } else {
+            loaded.push({ url, file, width: img.width, height: img.height });
+          }
+          if (loaded.length === fileArray.length) {
+            setter(loaded);
+          }
+        };
+        img.src = url;
+      });
+    },
+    [config.pairs, config.maxFileSize, config.maxDimension, autoScaleDown]
+  );
+
+  const handleDrop = useCallback(
+    (
+      e: React.DragEvent,
+      setter: ((img: ImageData) => void) | ((imgs: ImageData[]) => void),
+      setDrag: (v: boolean) => void,
+      isMultiple: boolean = false
+    ) => {
+      e.preventDefault();
+      setDrag(false);
+      if (isMultiple) {
+        loadMultipleImages(e.dataTransfer.files, setter as (imgs: ImageData[]) => void);
+      } else {
+        const file = e.dataTransfer.files[0];
+        if (file) {
+          loadImage(file, setter as (img: ImageData) => void);
+        }
+      }
+    },
+    [loadImage, loadMultipleImages]
+  );
+
+  const handleFileSelect = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>, setter: ((img: ImageData) => void) | ((imgs: ImageData[]) => void), isMultiple: boolean = false) => {
+      if (isMultiple && e.target.files) {
+        loadMultipleImages(e.target.files, setter as (imgs: ImageData[]) => void);
+      } else {
+        const file = e.target.files?.[0];
+        if (file) {
+          loadImage(file, setter as (img: ImageData) => void);
+        }
+      }
+    },
+    [loadImage, loadMultipleImages]
+  );
+
+  // --- Core Logic: Per-Channel Alpha Extraction (Compositing Equation) ---
+  // α = 1 − (C_white − C_black) / 255
+  // Computed per channel. We take min(αR, αG, αB) to prevent halos.
+  // Color is recovered via: F = C_black / α
+
+  const extractMatte = useCallback(() => {
+    if (!whiteImage || !blackImage) return;
+
+    // 1. Validation
+    if (whiteImage.width !== blackImage.width || whiteImage.height !== blackImage.height) {
+      setErrorMsg(
+        `Dimension mismatch! White: ${whiteImage.width}×${whiteImage.height}, Black: ${blackImage.width}×${blackImage.height}. Images must be identical size.`
+      );
+      setProcessingState("error");
+      return;
+    }
+
+    setProcessingState("processing");
+    setProgress(10);
+    setErrorMsg("");
+
+    const w = whiteImage.width;
+    const h = whiteImage.height;
+
+    // 2. Setup Canvas
+    const canvas = document.createElement("canvas");
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
+
+    const imgWhite = new Image();
+    const imgBlack = new Image();
+
+    imgWhite.crossOrigin = "anonymous";
+    imgBlack.crossOrigin = "anonymous";
+
+    let loadedCount = 0;
+
+    const onBothLoaded = () => {
+      loadedCount++;
+      if (loadedCount < 2) return;
+
+      setTimeout(() => {
+        try {
+          // Draw White Image & get pixel data
+          ctx.drawImage(imgWhite, 0, 0);
+          const whiteData = ctx.getImageData(0, 0, w, h).data;
+
+          // Draw Black Image & get pixel data
+          ctx.clearRect(0, 0, w, h);
+          ctx.drawImage(imgBlack, 0, 0);
+          const blackData = ctx.getImageData(0, 0, w, h).data;
+
+          // Prepare Result Buffer
+          const resultImageData = ctx.createImageData(w, h);
+          const resultData = resultImageData.data;
+
+          // --- CORRECT PER-CHANNEL ALPHA COMPUTATION ---
+          const totalPixels = w * h;
+
+          for (let i = 0; i < totalPixels; i++) {
+            const idx = i * 4;
+
+            const rW = whiteData[idx];
+            const gW = whiteData[idx + 1];
+            const bW = whiteData[idx + 2];
+
+            const rB = blackData[idx];
+            const gB = blackData[idx + 1];
+            const bB = blackData[idx + 2];
+
+            // Per-channel alpha from compositing equation:
+            // α = 1 − (C_white − C_black) / 255
+            const alphaR = 1 - (rW - rB) / 255;
+            const alphaG = 1 - (gW - gB) / 255;
+            const alphaB = 1 - (bW - bB) / 255;
+
+            // Take minimum alpha (most conservative) to prevent halos
+            // Channel noise can cause slight overestimation; min prevents artifacts
+            let alpha = Math.min(alphaR, alphaG, alphaB);
+
+            // Clamp to valid 0-1 range
+            alpha = Math.max(0, Math.min(1, alpha));
+
+            // Foreground color recovery: F = C_black / α
+            let r = 0, g = 0, b = 0;
+
+            if (alpha > 0.001) {
+              // Safe division — avoid divide-by-zero noise
+              r = rB / alpha;
+              g = gB / alpha;
+              b = bB / alpha;
+            }
+
+            resultData[idx] = Math.max(0, Math.min(255, Math.round(r)));
+            resultData[idx + 1] = Math.max(0, Math.min(255, Math.round(g)));
+            resultData[idx + 2] = Math.max(0, Math.min(255, Math.round(b)));
+            resultData[idx + 3] = Math.round(alpha * 255);
+          }
+
+          setProgress(90);
+
+          // 3. Finalize
+          ctx.putImageData(resultImageData, 0, 0);
+
+          canvas.toBlob((blob) => {
+            if (blob) {
+              const url = URL.createObjectURL(blob);
+              setResultUrl(url);
+              setResultDimensions({ w, h });
+              setFileSize(formatBytes(blob.size));
+              setProcessingState("done");
+              setProgress(100);
+
+              setTimeout(() => {
+                resultSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+              }, 100);
+            }
+          }, "image/png");
+
+        } catch (err) {
+          console.error(err);
+          setErrorMsg("Failed to process images. Ensure they are valid image files.");
+          setProcessingState("error");
+        }
+      }, 50);
+    };
+
+    imgWhite.onload = onBothLoaded;
+    imgBlack.onload = onBothLoaded;
+    imgWhite.src = whiteImage.url;
+    imgBlack.src = blackImage.url;
+  }, [whiteImage, blackImage]);
+
+  const [downloadFormat, setDownloadFormat] = useState<"png" | "webp" | "webp-lossy">("png");
+
+  const convertAndDownload = async (url: string, filename: string) => {
+    const img = new Image();
+    img.src = url;
+    await new Promise((resolve) => (img.onload = resolve));
+
+    const canvas = document.createElement("canvas");
+    canvas.width = img.width;
+    canvas.height = img.height;
+    const ctx = canvas.getContext("2d")!;
+    ctx.drawImage(img, 0, 0);
+
+    let mimeType = "image/png";
+    let quality = undefined;
+    let ext = "png";
+
+    if (downloadFormat === "webp") {
+      mimeType = "image/webp";
+      quality = 1.0; // Lossless-like
+      ext = "webp";
+    } else if (downloadFormat === "webp-lossy") {
+      mimeType = "image/webp";
+      quality = 0.85; // High quality lossy
+      ext = "webp";
+    }
+
+    canvas.toBlob(
+      (blob) => {
+        if (!blob) return;
+        const blobUrl = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = blobUrl;
+        a.download = `${filename.replace(/\.[^/.]+$/, "")}.${ext}`;
+        a.click();
+        URL.revokeObjectURL(blobUrl);
+      },
+      mimeType,
+      quality
+    );
+  };
+
+  const downloadResult = () => {
+    if (!resultUrl) return;
+    convertAndDownload(resultUrl, "extracted-alpha.png");
+  };
+
+  const downloadBatchResults = async () => {
+    // Sequential download to avoid browser throttling
+    for (const result of batchResults) {
+      await convertAndDownload(result.url, result.name);
+      await new Promise((resolve) => setTimeout(resolve, 300)); // Small delay
+    }
+  };
+
+
+  const reset = () => {
+    setWhiteImages([]);
+    setBlackImages([]);
+    setResultUrl(null);
+    setBatchResults([]);
+    setProcessingState("idle");
+    setProgress(0);
+    setCurrentPairIndex(0);
+    setErrorMsg("");
+  };
+
+  const bothReady = isBatchMode
+    ? (whiteImages.length > 0 && blackImages.length > 0)
+    : (whiteImage && blackImage);
+
+  // Auto-process when both images are ready
+  useEffect(() => {
+    if (bothReady && processingState === "idle") {
+      const timer = setTimeout(() => {
+        extractMatte();
+      }, 500);
+      return () => clearTimeout(timer);
+    }
+  }, [bothReady, processingState, extractMatte]);
+
+  // --- Render ---
+  return (
+    <div className="min-h-screen bg-cloud font-serif">
+      {/* Nav */}
+      <nav className="fixed top-0 left-0 right-0 z-50 bg-cloud/80 backdrop-blur-md border-b border-obsidian/5">
+        <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 rounded-lg bg-violet flex items-center justify-center shadow-lg shadow-violet/20">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 3L20 7.5V16.5L12 21L4 16.5V7.5L12 3Z" />
+                <path d="M12 12L20 7.5" />
+                <path d="M12 12V21" />
+                <path d="M12 12L4 7.5" />
+              </svg>
+            </div>
+            <span className="font-bold text-obsidian tracking-tight text-lg">MatteXtract</span>
+          </div>
+          <div className="hidden sm:flex items-center gap-6 text-sm font-medium text-obsidian/60">
+            <a href="#how-it-works" className="hover:text-violet transition-colors">How It Works</a>
+            <a href="#extract" className="hover:text-violet transition-colors">Extract</a>
+          </div>
+        </div>
+      </nav>
+
+      {/* Hero */}
+      <section className="pt-32 pb-20 px-6">
+        <div className="max-w-4xl mx-auto text-center animate-fade-in-up">
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-violet/8 text-violet text-sm font-semibold mb-8 border border-violet/10">
+            <span className="w-2 h-2 rounded-full bg-violet animate-pulse" />
+            Per-Channel Compositing Math
+          </div>
+
+          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-obsidian leading-tight tracking-tight mb-6">
+            Precision Alpha
+            <br />
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-violet to-violet-dark">Extraction</span>
+          </h1>
+
+          <p className="text-lg sm:text-xl text-obsidian/60 max-w-2xl mx-auto mb-10 leading-relaxed">
+            Upload the same image on white &amp; black backgrounds.
+            We solve the compositing equation per-channel to recover mathematically correct transparency.
+          </p>
+
+          <a
+            href="#extract"
+            className="inline-flex items-center gap-2 px-8 py-4 bg-violet hover:bg-violet-hover text-white rounded-xl font-bold text-lg transition-all duration-200 shadow-xl shadow-violet/20 hover:shadow-2xl hover:shadow-violet/30 hover:-translate-y-1"
+          >
+            Start Extracting
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M7 17L17 7" />
+              <path d="M7 7H17V17" />
+            </svg>
+          </a>
+        </div>
+      </section>
+
+      {/* How It Works */}
+      <section id="how-it-works" className="py-20 px-6 bg-white/50 border-y border-obsidian/5">
+        <div className="max-w-5xl mx-auto">
+          <h2 className="text-3xl font-bold text-center text-obsidian mb-12 tracking-tight">
+            The Mathematics
+          </h2>
+
+          <div className="grid md:grid-cols-3 gap-8">
+            {[
+              {
+                step: "01",
+                title: "Load Inputs",
+                desc: "We analyze the RGB values of the image on White (Cw) and on Black (Cb) per pixel.",
+                iconBg: "bg-white border border-obsidian/10",
+              },
+              {
+                step: "02",
+                title: "Per-Channel Alpha",
+                desc: "From compositing: α = 1 − (Cw − Cb) / 255, computed independently for R, G, B. We take min(αR, αG, αB) to prevent halos.",
+                iconBg: "bg-obsidian",
+              },
+              {
+                step: "03",
+                title: "Recover Color",
+                desc: "Original foreground: F = Cb / α. All values clamped, with safe division when α ≈ 0.",
+                iconBg: "checkerboard",
+              },
+            ].map((item, i) => (
+              <div
+                key={i}
+                className="bg-white rounded-2xl p-8 border border-obsidian/5 shadow-sm hover:shadow-md transition-all duration-300"
+              >
+                <div
+                  className={`w-12 h-12 rounded-xl flex items-center justify-center mb-4 ${item.iconBg}`}
+                >
+                  <span className="w-5 h-5 rounded-full bg-violet shadow-md shadow-violet/30" />
+                </div>
+                <div className="text-xs font-bold text-violet/40 mb-2">{item.step}</div>
+                <h3 className="font-bold text-obsidian text-lg mb-2">{item.title}</h3>
+                <p className="text-obsidian/60 text-sm leading-relaxed">{item.desc}</p>
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-12 bg-white rounded-2xl p-6 border border-obsidian/5 max-w-2xl mx-auto">
+            <div className="text-center">
+              <p className="text-xs uppercase tracking-widest text-slate-acc font-semibold mb-3">Core Formula</p>
+              <div className="font-mono text-obsidian bg-cloud rounded-xl px-6 py-4 inline-block text-sm sm:text-base">
+                <span className="text-violet font-bold">α</span> = 1 − (
+                <span className="text-obsidian/50">C<sub>white</sub></span> −{" "}
+                <span className="text-obsidian/50">C<sub>black</sub></span>
+                ) / 255
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Upload Section */}
+      <section id="extract" className="py-20 px-6">
+        <div className="max-w-5xl mx-auto">
+
+          <div className="text-center mb-12">
+            <h2 className="text-3xl font-bold text-obsidian mb-4">Upload Your Images</h2>
+            <p className="text-obsidian/50">Drop or select the same image rendered on white and black backgrounds.</p>
+
+            {/* Batch Mode Selector */}
+            <div className="mt-6 flex justify-center gap-3 flex-wrap">
+              {(Object.keys(BATCH_CONFIGS) as BatchMode[]).map((mode) => (
+                <button
+                  key={mode}
+                  onClick={() => {
+                    setBatchMode(mode);
+                    reset();
+                  }}
+                  className={`px-4 py-2 rounded-xl text-sm font-semibold transition-all ${batchMode === mode
+                    ? "bg-violet text-white shadow-lg shadow-violet/20"
+                    : "bg-white text-obsidian/60 hover:bg-obsidian/5 border border-obsidian/10"
+                    }`}
+                >
+                  {BATCH_CONFIGS[mode].label}
+                </button>
+              ))}
+            </div>
+
+            {/* Auto Scale Down Toggle */}
+            <div className="mt-5 flex justify-center">
+              <button
+                onClick={() => setAutoScaleDown(!autoScaleDown)}
+                className={`inline-flex items-center gap-2.5 px-5 py-2.5 rounded-xl text-sm font-semibold transition-all border ${autoScaleDown
+                  ? "bg-green-50 text-green-700 border-green-200 shadow-sm shadow-green-100"
+                  : "bg-obsidian/5 text-obsidian/50 border-obsidian/10 hover:bg-obsidian/10"
+                  }`}
+              >
+                <span
+                  className={`rounded-full relative transition-colors duration-200 flex-shrink-0 ${autoScaleDown ? "bg-green-500" : "bg-obsidian/20"
+                    }`}
+                  style={{ width: 36, height: 20 }}
+                >
+                  <span
+                    className="absolute rounded-full bg-white shadow-sm transition-transform duration-200"
+                    style={{
+                      width: 16,
+                      height: 16,
+                      top: 2,
+                      left: autoScaleDown ? 18 : 2,
+                    }}
+                  />
+                </span>
+                Auto Scale Down
+                <span className="text-xs font-normal opacity-70">
+                  (Multi-step Lanczos)
+                </span>
+              </button>
+            </div>
+
+            <p className="text-obsidian/40 text-xs mt-3">
+              Max {config.maxDimension}px per side &bull; Max {formatBytes(config.maxFileSize)} per file
+              {isBatchMode && ` \u2022 ${config.pairs} pairs`}
+              {autoScaleDown && " \u2022 Oversized images auto-scaled"}
+            </p>
+          </div>
+
+          <div className="grid md:grid-cols-2 gap-8 mb-12">
+            {/* White BG Upload */}
+            <div
+              className={`relative rounded-2xl border transition-all duration-200 overflow-hidden ${dragOverWhite
+                ? "border-violet bg-violet/5 shadow-lg shadow-violet/10"
+                : whiteImages.length > 0
+                  ? "border-obsidian/10 bg-white shadow-sm"
+                  : "border-obsidian/10 bg-white hover:border-obsidian/20 hover:shadow-md"
+                }`}
+              onDragOver={(e) => {
+                e.preventDefault();
+                setDragOverWhite(true);
+              }}
+              onDragLeave={() => setDragOverWhite(false)}
+              onDrop={(e) => handleDrop(e, isBatchMode ? setWhiteImages : ((img: ImageData) => setWhiteImages([img])), setDragOverWhite, isBatchMode)}
+            >
+              {whiteImages.length > 0 ? (
+                <div className="relative w-full h-full p-4 flex flex-col min-h-[260px]">
+                  <div className="flex items-center justify-between mb-2 z-10">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-obsidian/70 bg-white/80 px-2.5 py-1 rounded-lg backdrop-blur-sm shadow-sm border border-obsidian/5">
+                      <span className="w-3 h-3 rounded-full border-2 border-obsidian/30 bg-white" />
+                      White BG {isBatchMode && `(${whiteImages.length})`}
+                    </span>
+                    <button
+                      onClick={() => { setWhiteImages([]); setProcessingState("idle"); setResultUrl(null); }}
+                      className="p-1.5 rounded-lg bg-white/80 hover:bg-red-50 text-obsidian/40 hover:text-red-500 transition-colors shadow-sm border border-obsidian/5"
+                    >
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18 6L6 18M6 6l12 12" /></svg>
+                    </button>
+                  </div>
+                  <img
+                    src={whiteImages[0].url}
+                    alt="White background"
+                    className="absolute inset-0 w-full h-full object-contain p-8"
+                  />
+                  <div className="absolute bottom-4 left-4 z-10 text-xs font-mono text-obsidian/40 bg-white/80 px-2 py-1 rounded backdrop-blur-sm border border-obsidian/5">
+                    {whiteImages[0].width} × {whiteImages[0].height}
+                  </div>
+                </div>
+              ) : (
+                <label className="flex flex-col items-center justify-center py-12 px-6 cursor-pointer group h-full">
+                  <div className="w-14 h-14 rounded-2xl bg-obsidian/5 group-hover:bg-violet/10 flex items-center justify-center mb-5 transition-colors border border-transparent group-hover:border-violet/20">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" className="text-obsidian/30 group-hover:text-violet" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                      <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+                      <circle cx="8.5" cy="8.5" r="1.5" />
+                      <polyline points="21 15 16 10 5 21" />
+                    </svg>
+                  </div>
+                  <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-violet/5 mb-3 group-hover:bg-violet/10 transition-colors">
+                    <span className="w-3 h-3 rounded-full border border-obsidian/20 bg-white flex-shrink-0" />
+                    <span className="font-bold text-obsidian text-sm group-hover:text-violet transition-colors">White Background</span>
+                  </div>
+                  <span className="text-sm text-obsidian/40 mt-1">Drop image{isBatchMode ? 's' : ''} or click to browse</span>
+                  <span className="inline-flex mt-4 px-3 py-1 rounded-lg bg-obsidian/5 text-xs font-medium text-obsidian/40">PNG, JPG, WebP</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    multiple={isBatchMode}
+                    className="hidden"
+                    onChange={(e) => handleFileSelect(e, isBatchMode ? setWhiteImages : ((img: ImageData) => setWhiteImages([img])), isBatchMode)}
+                  />
+                </label>
+              )}
+            </div>
+
+            {/* Black BG Upload */}
+            <div
+              className={`relative rounded-2xl border transition-all duration-200 overflow-hidden ${dragOverBlack
+                ? "border-violet bg-obsidian shadow-lg shadow-violet/10"
+                : blackImages.length > 0
+                  ? "border-obsidian/10 bg-obsidian shadow-sm"
+                  : "border-obsidian/10 bg-obsidian hover:border-obsidian/30 hover:shadow-md"
+                }`}
+              onDragOver={(e) => {
+                e.preventDefault();
+                setDragOverBlack(true);
+              }}
+              onDragLeave={() => setDragOverBlack(false)}
+              onDrop={(e) => handleDrop(e, isBatchMode ? setBlackImages : ((img: ImageData) => setBlackImages([img])), setDragOverBlack, isBatchMode)}
+            >
+              {blackImages.length > 0 ? (
+                <div className="relative w-full h-full p-4 flex flex-col min-h-[260px]">
+                  <div className="flex items-center justify-between mb-2 z-10">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-obsidian/80 bg-white/95 px-2.5 py-1 rounded-lg backdrop-blur-sm shadow-sm">
+                      <span className="w-3 h-3 rounded-full bg-obsidian" />
+                      Black BG {isBatchMode && `(${blackImages.length})`}
+                    </span>
+                    <button
+                      onClick={() => { setBlackImages([]); setProcessingState("idle"); setResultUrl(null); }}
+                      className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white/60 hover:text-red-300 transition-colors backdrop-blur-sm border border-white/10"
+                    >
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18 6L6 18M6 6l12 12" /></svg>
+                    </button>
+                  </div>
+                  <img
+                    src={blackImages[0].url}
+                    alt="Black background"
+                    className="absolute inset-0 w-full h-full object-contain p-8"
+                  />
+                  <div className="absolute bottom-4 left-4 z-10 text-xs font-mono text-white/60 bg-white/10 px-2 py-1 rounded backdrop-blur-sm border border-white/10">
+                    {blackImages[0].width} × {blackImages[0].height}
+                  </div>
+                </div>
+              ) : (
+                <label className="flex flex-col items-center justify-center py-12 px-6 cursor-pointer group h-full">
+                  <div className="w-14 h-14 rounded-2xl bg-white/5 group-hover:bg-violet/20 flex items-center justify-center mb-5 transition-colors border border-white/5 group-hover:border-violet/30">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" className="text-white/30 group-hover:text-violet-300" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                      <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+                      <circle cx="8.5" cy="8.5" r="1.5" />
+                      <polyline points="21 15 16 10 5 21" />
+                    </svg>
+                  </div>
+                  <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 mb-3 group-hover:bg-violet/20 transition-colors border border-white/5">
+                    <span className="w-3 h-3 rounded-full bg-white border border-white/20 flex-shrink-0 shadow-sm" />
+                    <span className="font-bold text-white text-sm group-hover:text-violet-300 transition-colors">Black Background</span>
+                  </div>
+                  <span className="text-sm text-white/40 mt-1">Drop image{isBatchMode ? 's' : ''} or click to browse</span>
+                  <span className="inline-flex mt-4 px-3 py-1 rounded-lg bg-white/10 text-xs font-medium text-white/40 border border-white/5">PNG, JPG, WebP</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    multiple={isBatchMode}
+                    className="hidden"
+                    onChange={(e) => handleFileSelect(e, isBatchMode ? setBlackImages : ((img: ImageData) => setBlackImages([img])), isBatchMode)}
+                  />
+                </label>
+              )}
+            </div>
+          </div>
+
+          {/* Action Area */}
+          <div className="flex justify-center mb-12 min-h-[60px]">
+            {processingState === "processing" ? (
+              <div className="flex flex-col items-center gap-3 animate-fade-in">
+                <div className="flex items-center gap-3 text-violet font-medium">
+                  <svg className="animate-spin w-5 h-5" viewBox="0 0 24 24" fill="none">
+                    <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" className="opacity-25" />
+                    <path d="M12 2a10 10 0 0 1 10 10" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+                  </svg>
+                  {isBatchMode ? `Processing Pair ${currentPairIndex} of ${whiteImages.length}...` : "Processing Pixels..."}
+                </div>
+                <div className="w-48 h-1.5 bg-obsidian/5 rounded-full overflow-hidden">
+                  <div className="h-full bg-violet transition-all duration-300" style={{ width: `${progress}%` }} />
+                </div>
+              </div>
+            ) : processingState === "error" ? (
+              <div className="flex flex-col items-center gap-3 animate-fade-in">
+                <div className="inline-flex items-center gap-2 text-red-600 bg-red-50 px-4 py-3 rounded-xl text-sm font-medium border border-red-100">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" /></svg>
+                  {errorMsg}
+                </div>
+                <button onClick={reset} className="text-sm text-obsidian/50 hover:text-obsidian underline">Reset</button>
+              </div>
+            ) : bothReady && processingState !== "done" ? (
+              <button
+                onClick={extractMatte}
+                className="animate-fade-in inline-flex items-center gap-3 px-10 py-4 bg-violet hover:bg-violet-hover text-white rounded-xl font-bold text-lg transition-all duration-200 shadow-xl shadow-violet/20 hover:shadow-2xl hover:shadow-violet/30 hover:-translate-y-0.5"
+              >
+                Run Extraction
+              </button>
+            ) : null}
+          </div>
+
+          {/* Result Section */}
+          {processingState === "done" && (isBatchMode ? batchResults.length > 0 : resultUrl) && (
+            <div ref={resultSectionRef} className="animate-fade-in-up">
+              <div className="bg-white rounded-3xl border border-obsidian/5 overflow-hidden shadow-2xl shadow-obsidian/10">
+                {/* Header */}
+                <div className="px-8 py-6 border-b border-obsidian/5 flex flex-col sm:flex-row items-center justify-between gap-4">
+                  <div>
+                    <h3 className="font-bold text-obsidian text-xl flex items-center gap-2">
+                      <span className="w-2.5 h-2.5 rounded-full bg-green-500" />
+                      Extraction Complete
+                    </h3>
+                    <p className="text-obsidian/50 text-sm mt-1">
+                      {isBatchMode
+                        ? `${batchResults.length} images processed`
+                        : `${resultDimensions.w}×${resultDimensions.h} \u2022 ${fileSize}`
+                      }
+                    </p>
+                  </div>
+                  <div className="flex gap-2">
+                    <button onClick={reset} className="px-4 py-2.5 text-sm font-semibold text-obsidian/60 hover:text-obsidian bg-obsidian/5 hover:bg-obsidian/10 rounded-xl transition-colors">
+                      Start Over
+                    </button>
+                    <div className="flex rounded-xl shadow-lg shadow-violet/20 overflow-hidden">
+                      <div className="relative bg-violet hover:bg-violet-hover transition-colors border-r border-white/20">
+                        <select
+                          value={downloadFormat}
+                          onChange={(e) => setDownloadFormat(e.target.value as any)}
+                          className="appearance-none bg-transparent text-white text-sm font-bold pl-3 pr-8 py-2.5 outline-none cursor-pointer hover:bg-white/10 transition-colors"
+                        >
+                          <option value="png" className="text-obsidian">PNG</option>
+                          <option value="webp" className="text-obsidian">WebP (Lossless)</option>
+                          <option value="webp-lossy" className="text-obsidian">WebP (Lossy)</option>
+                        </select>
+                        <svg className="absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none text-white/80" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M6 9l6 6 6-6" />
+                        </svg>
+                      </div>
+                      <button
+                        onClick={isBatchMode ? downloadBatchResults : downloadResult}
+                        className="px-4 py-2.5 text-sm font-bold text-white bg-violet hover:bg-violet-hover transition-colors flex items-center gap-2"
+                      >
+                        Download
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                          <polyline points="7 10 12 15 17 10" />
+                          <line x1="12" y1="15" x2="12" y2="3" />
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Preview Toolbar */}
+                <div className="px-8 py-3 border-b border-obsidian/5 bg-cloud/30 flex items-center gap-3 overflow-x-auto">
+                  <span className="text-xs font-bold uppercase tracking-wider text-obsidian/40 mr-1">Background:</span>
+                  {(
+                    [
+                      { key: "checker", label: "Checkerboard" },
+                      { key: "white", label: "White" },
+                      { key: "black", label: "Black" },
+                      { key: "color", label: "Color" },
+                    ] as const
+                  ).map((opt) => (
+                    <button
+                      key={opt.key}
+                      onClick={() => setPreviewBg(opt.key)}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap ${previewBg === opt.key
+                        ? "bg-violet text-white shadow-md shadow-violet/20"
+                        : "bg-white text-obsidian/60 hover:bg-white hover:text-obsidian border border-obsidian/5"
+                        }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                  {previewBg === "color" && (
+                    <input
+                      type="color"
+                      value={customColor}
+                      onChange={(e) => setCustomColor(e.target.value)}
+                      className="w-8 h-8 rounded-lg border-2 border-white shadow-sm cursor-pointer ml-1"
+                    />
+                  )}
+                </div>
+
+                {/* Main Preview */}
+                <div
+                  className={`relative p-10 flex items-center justify-center min-h-[400px] transition-colors duration-300 ${previewBg === "checker" ? "checkerboard" : ""
+                    }`}
+                  style={{
+                    backgroundColor:
+                      previewBg === "white"
+                        ? "#ffffff"
+                        : previewBg === "black"
+                          ? "#111111"
+                          : previewBg === "color"
+                            ? customColor
+                            : undefined,
+                  }}
+                >
+                  {isBatchMode ? (
+                    <div className="grid grid-cols-2 md:grid-cols-3 gap-4 w-full">
+                      {batchResults.map((result, idx) => (
+                        <div key={idx} className="relative group">
+                          <img
+                            src={result.url}
+                            alt={`Result ${idx + 1}`}
+                            className="w-full h-40 object-contain rounded-lg border border-obsidian/10"
+                            style={{ filter: "drop-shadow(0 4px 12px rgba(0,0,0,0.1))" }}
+                          />
+                          <p className="text-xs text-obsidian/40 text-center mt-2">{result.name}</p>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <img
+                      src={resultUrl!}
+                      alt="Extracted result"
+                      className="max-w-full max-h-[600px] object-contain transition-all duration-300"
+                      style={{ filter: "drop-shadow(0 10px 40px rgba(0,0,0,0.15))" }}
+                    />
+                  )}
+                </div>
+
+                {/* Comparison Feature - Single Mode Only */}
+                {!isBatchMode && whiteImages.length > 0 && blackImages.length > 0 && resultUrl && (
+                  <div className="px-10 py-8 border-t border-obsidian/5 bg-cloud/20">
+                    <p className="text-xs font-bold uppercase tracking-wider text-obsidian/40 mb-4">Comparison</p>
+                    <div className="grid md:grid-cols-3 gap-6">
+                      {/* White Input */}
+                      <div className="bg-white rounded-xl p-4 border border-obsidian/5 shadow-sm hover:shadow-md transition-all">
+                        <div className="rounded-lg overflow-hidden h-32 flex items-center justify-center mb-3 border border-obsidian/5 bg-white">
+                          <img src={whiteImages[0].url} alt="White Input" className="max-w-full max-h-full object-contain" />
+                        </div>
+                        <p className="text-center text-xs font-bold text-obsidian/60">White Input</p>
+                      </div>
+
+                      {/* Black Input */}
+                      <div className="bg-white rounded-xl p-4 border border-obsidian/5 shadow-sm hover:shadow-md transition-all">
+                        <div className="rounded-lg overflow-hidden h-32 flex items-center justify-center mb-3 border border-obsidian/5 bg-obsidian">
+                          <img src={blackImages[0].url} alt="Black Input" className="max-w-full max-h-full object-contain" />
+                        </div>
+                        <p className="text-center text-xs font-bold text-obsidian/60">Black Input</p>
+                      </div>
+
+                      {/* Extracted */}
+                      <div className="bg-white rounded-xl p-4 border border-obsidian/5 shadow-sm hover:shadow-md transition-all">
+                        <div className="checkerboard rounded-lg overflow-hidden h-32 flex items-center justify-center mb-3 border border-obsidian/5">
+                          <img src={resultUrl} alt="Extracted" className="max-w-full max-h-full object-contain" />
+                        </div>
+                        <p className="text-center text-xs font-bold text-obsidian/60">Extracted</p>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* Footer */}
+      <footer className="py-12 text-center text-obsidian/30 text-sm">
+        <p>100% Client-Side Processing &bull; No Server Uploads &bull; No Watermark</p>
+      </footer>
+    </div>
+  );
+}

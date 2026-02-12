@@ -1,0 +1,100 @@
+@import "tailwindcss";
+
+@theme {
+  --color-cloud: #F0F0DB;
+  --color-cloud-dark: #E4E4C8;
+  --color-obsidian: #111F35;
+  --color-violet: #685AFF;
+  --color-violet-hover: #7B6FFF;
+  --color-violet-dark: #5648E0;
+  --color-slate-acc: #ACBAC4;
+  --color-slate-light: #D0DAE0;
+  --font-serif: 'IBM Plex Serif', serif;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: 'IBM Plex Serif', serif;
+  background-color: #F0F0DB;
+  color: #111F35;
+}
+
+/* Checkerboard pattern for transparency preview */
+.checkerboard {
+  background-image:
+    linear-gradient(45deg, #ccc 25%, transparent 25%),
+    linear-gradient(-45deg, #ccc 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #ccc 75%),
+    linear-gradient(-45deg, transparent 75%, #ccc 75%);
+  background-size: 16px 16px;
+  background-position: 0 0, 0 8px, 8px -8px, -8px 0px;
+}
+
+.checkerboard-sm {
+  background-image:
+    linear-gradient(45deg, #d5d5d5 25%, transparent 25%),
+    linear-gradient(-45deg, #d5d5d5 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #d5d5d5 75%),
+    linear-gradient(-45deg, transparent 75%, #d5d5d5 75%);
+  background-size: 10px 10px;
+  background-position: 0 0, 0 5px, 5px -5px, -5px 0px;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #ACBAC4;
+  border-radius: 3px;
+}
+
+/* Drag over states */
+.drop-zone-active {
+  border-color: #685AFF !important;
+  background-color: rgba(104, 90, 255, 0.05) !important;
+}
+
+/* Fade in animation */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in-up {
+  animation: fadeInUp 0.6s ease-out forwards;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.4s ease-out forwards;
+}
+
+@keyframes pulse-glow {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(104, 90, 255, 0.3);
+  }
+  50% {
+    box-shadow: 0 0 20px 4px rgba(104, 90, 255, 0.15);
+  }
+}
+
+.pulse-glow {
+  animation: pulse-glow 2s ease-in-out infinite;
+}
