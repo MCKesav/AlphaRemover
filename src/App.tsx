@@ -506,10 +506,12 @@ export function App() {
                 <path d="M12 12L4 7.5" />
               </svg>
             </div>
-            <span className="font-bold text-obsidian tracking-tight text-lg">MatteXtract</span>
+            <span className="font-bold text-obsidian tracking-tight text-lg">AlphaRemover</span>
           </div>
           <div className="hidden sm:flex items-center gap-6 text-sm font-medium text-obsidian/60">
             <a href="#how-it-works" className="hover:text-violet transition-colors">How It Works</a>
+            <a href="#features" className="hover:text-violet transition-colors">Features</a>
+            <a href="#faq" className="hover:text-violet transition-colors">FAQ</a>
             <a href="#extract" className="hover:text-violet transition-colors">Extract</a>
           </div>
         </div>
@@ -520,39 +522,75 @@ export function App() {
         <div className="max-w-4xl mx-auto text-center animate-fade-in-up">
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-violet/8 text-violet text-sm font-semibold mb-8 border border-violet/10">
             <span className="w-2 h-2 rounded-full bg-violet animate-pulse" />
-            Per-Channel Compositing Math
+            Pixel-Perfect Image Transparency
           </div>
 
           <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-obsidian leading-tight tracking-tight mb-6">
-            Precision Alpha
+            Remove Background with
             <br />
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-violet to-violet-dark">Extraction</span>
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-violet to-violet-dark">Pixel-Perfect Transparency</span>
           </h1>
 
           <p className="text-lg sm:text-xl text-obsidian/60 max-w-2xl mx-auto mb-10 leading-relaxed">
-            Upload the same image on white &amp; black backgrounds.
-            We solve the compositing equation per-channel to recover mathematically correct transparency.
+            Extract mathematically accurate alpha channels directly in your browser — no AI artifacts, no cloud uploads, no watermarks.
           </p>
 
-          <a
-            href="#extract"
-            className="inline-flex items-center gap-2 px-8 py-4 bg-violet hover:bg-violet-hover text-white rounded-xl font-bold text-lg transition-all duration-200 shadow-xl shadow-violet/20 hover:shadow-2xl hover:shadow-violet/30 hover:-translate-y-1"
-          >
-            Start Extracting
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M7 17L17 7" />
-              <path d="M7 7H17V17" />
-            </svg>
-          </a>
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-12">
+            <a
+              href="#extract"
+              className="inline-flex items-center gap-2 px-8 py-4 bg-violet hover:bg-violet-hover text-white rounded-xl font-bold text-lg transition-all duration-200 shadow-xl shadow-violet/20 hover:shadow-2xl hover:shadow-violet/30 hover:-translate-y-1"
+            >
+              Extract Transparency Now
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M7 17L17 7" />
+                <path d="M7 7H17V17" />
+              </svg>
+            </a>
+            <a
+              href="#how-it-works"
+              className="inline-flex items-center gap-2 px-8 py-4 bg-white hover:bg-obsidian/5 text-obsidian rounded-xl font-bold text-lg transition-all duration-200 border border-obsidian/10 hover:border-obsidian/20"
+            >
+              Learn How It Works
+            </a>
+          </div>
+
+          {/* Trust Signals */}
+          <div className="flex flex-wrap justify-center gap-x-8 gap-y-3 text-sm font-medium text-obsidian/50">
+            <div className="flex items-center gap-2">
+              <svg className="w-4 h-4 text-green-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /></svg>
+              100% Client-Side Processing
+            </div>
+            <div className="flex items-center gap-2">
+              <svg className="w-4 h-4 text-green-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" /><polyline points="3.27 6.96 12 12.01 20.73 6.96" /><line x1="12" y1="22.08" x2="12" y2="12" /></svg>
+              Deterministic Pixel Math
+            </div>
+            <div className="flex items-center gap-2">
+              <svg className="w-4 h-4 text-green-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></svg>
+              Instant Browser Rendering
+            </div>
+            <div className="flex items-center gap-2">
+              <svg className="w-4 h-4 text-green-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2.69l5.74 5.88-5.74 5.88-5.74-5.88z" /><path d="M2 22h20" /></svg>
+              Preserves Glass, Hair & Smoke
+            </div>
+            <div className="flex items-center gap-2">
+              <svg className="w-4 h-4 text-green-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><line x1="4.93" y1="4.93" x2="19.07" y2="19.07" /></svg>
+              No Watermarks
+            </div>
+          </div>
         </div>
       </section>
 
       {/* How It Works */}
       <section id="how-it-works" className="py-20 px-6 bg-white/50 border-y border-obsidian/5">
         <div className="max-w-5xl mx-auto">
-          <h2 className="text-3xl font-bold text-center text-obsidian mb-12 tracking-tight">
-            The Mathematics
-          </h2>
+          <div className="text-center max-w-3xl mx-auto mb-16">
+            <h2 className="text-3xl font-bold text-obsidian mb-6 tracking-tight">
+              How AlphaRemover Works
+            </h2>
+            <p className="text-lg text-obsidian/60 leading-relaxed">
+              AlphaRemover extracts true transparency by solving the compositing equation per pixel — not by guessing object boundaries.
+            </p>
+          </div>
 
           <div className="grid md:grid-cols-3 gap-8">
             {[
@@ -605,7 +643,186 @@ export function App() {
         </div>
       </section>
 
-      {/* Upload Section */}
+      {/* Features - Grid Section */}
+      <section id="features" className="py-20 px-6">
+        <div className="max-w-5xl mx-auto">
+          <h2 className="text-3xl font-bold text-center text-obsidian mb-12 tracking-tight">Features</h2>
+          <div className="grid md:grid-cols-3 gap-6">
+            <div className="bg-obsidian/[0.02] p-6 rounded-2xl border border-obsidian/5 hover:bg-white transition-colors">
+              <h3 className="text-sm font-bold text-obsidian/40 uppercase tracking-widest mb-2">Privacy</h3>
+              <p className="text-2xl font-bold text-obsidian">Client-Side</p>
+            </div>
+            <div className="bg-obsidian/[0.02] p-6 rounded-2xl border border-obsidian/5 hover:bg-white transition-colors">
+              <h3 className="text-sm font-bold text-obsidian/40 uppercase tracking-widest mb-2">Precision</h3>
+              <p className="text-2xl font-bold text-obsidian">Per-Channel</p>
+            </div>
+            <div className="bg-obsidian/[0.02] p-6 rounded-2xl border border-obsidian/5 hover:bg-white transition-colors">
+              <h3 className="text-sm font-bold text-obsidian/40 uppercase tracking-widest mb-2">Workflow</h3>
+              <p className="text-2xl font-bold text-obsidian">Batch Mode</p>
+            </div>
+            <div className="bg-obsidian/[0.02] p-6 rounded-2xl border border-obsidian/5 hover:bg-white transition-colors">
+              <h3 className="text-sm font-bold text-obsidian/40 uppercase tracking-widest mb-2">Optimization</h3>
+              <p className="text-2xl font-bold text-obsidian">Auto Resize</p>
+            </div>
+            <div className="bg-obsidian/[0.02] p-6 rounded-2xl border border-obsidian/5 hover:bg-white transition-colors">
+              <h3 className="text-sm font-bold text-obsidian/40 uppercase tracking-widest mb-2">Preview</h3>
+              <p className="text-2xl font-bold text-obsidian">Live View</p>
+            </div>
+            <div className="bg-obsidian/[0.02] p-6 rounded-2xl border border-obsidian/5 hover:bg-white transition-colors">
+              <h3 className="text-sm font-bold text-obsidian/40 uppercase tracking-widest mb-2">Cost</h3>
+              <p className="text-2xl font-bold text-obsidian">Free</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Why Choose AlphaRemover */}
+      <section id="why" className="py-20 px-6 bg-obsidian text-white">
+        <div className="max-w-5xl mx-auto">
+          <h2 className="text-3xl font-bold text-center text-white mb-16 tracking-tight">Why Choose AlphaRemover?</h2>
+          <div className="grid md:grid-cols-2 gap-12">
+            <div>
+              <div className="flex items-center gap-3 mb-4 text-white/40">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" /></svg>
+                <h3 className="font-bold text-lg">The Problem with AI</h3>
+              </div>
+              <p className="text-white/70 leading-relaxed text-lg">
+                Most tools use AI object detection which fails on semi-transparent objects, produces jagged edges, and requires uploading your private images to a server.
+              </p>
+            </div>
+            <div>
+              <div className="flex items-center gap-3 mb-4 text-green-400">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" /></svg>
+                <h3 className="font-bold text-lg">The AlphaRemover Solution</h3>
+              </div>
+              <p className="text-white/90 leading-relaxed text-lg">
+                We use deterministic per-pixel math. This preserves complex transparency (shadows, reflections) and runs entirely in your browser. <span className="text-white font-bold">Your images never leave your device.</span>
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Comparisons */}
+      <section id="comparison" className="py-20 px-6 bg-white border-y border-obsidian/5">
+        <div className="max-w-4xl mx-auto">
+          <h2 className="text-3xl font-bold text-center text-obsidian mb-12 tracking-tight">AlphaRemover vs AI</h2>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr>
+                  <th className="py-4 px-6 text-sm font-bold text-obsidian/40 uppercase tracking-widest">Feature</th>
+                  <th className="py-4 px-6 text-lg font-bold text-obsidian">AlphaRemover</th>
+                  <th className="py-4 px-6 text-lg font-bold text-obsidian/40">AI Removers</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-obsidian/5">
+                {[
+                  { label: "Uses AI Guessing", alpha: false, ai: true },
+                  { label: "Preserves Semi-Transparency", alpha: true, ai: false },
+                  { label: "Works Offline", alpha: true, ai: false },
+                  { label: "Pixel-Level Control", alpha: true, ai: false },
+                  { label: "Upload Required", alpha: false, ai: true },
+                ].map((row, i) => (
+                  <tr key={i} className="hover:bg-obsidian/[0.02]">
+                    <td className="py-4 px-6 font-medium text-obsidian/80">{row.label}</td>
+                    <td className="py-4 px-6">
+                      {row.alpha
+                        ? <svg className="w-6 h-6 text-green-500 bg-green-100 rounded p-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><polyline points="20 6 9 17 4 12" /></svg>
+                        : <svg className="w-6 h-6 text-red-500 bg-red-100 rounded p-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
+                      }
+                    </td>
+                    <td className="py-4 px-6">
+                      {row.ai
+                        ? <svg className="w-6 h-6 text-green-500/50 bg-green-100/50 rounded p-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><polyline points="20 6 9 17 4 12" /></svg>
+                        : <svg className="w-6 h-6 text-red-500/50 bg-red-100/50 rounded p-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
+                      }
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      {/* Who Is It For */}
+      <section id="who-is-it-for" className="py-20 px-6 bg-obsidian/[0.02]">
+        <div className="max-w-6xl mx-auto">
+          <div className="flex flex-col md:flex-row gap-12 items-center">
+            <div className="md:w-1/2">
+              <h2 className="text-3xl font-bold text-obsidian mb-6 tracking-tight">Built for Professionals Who Need Precision</h2>
+              <p className="text-lg text-obsidian/60 mb-8 leading-relaxed">
+                If you need accurate transparency — not AI guessing — AlphaRemover is built for you.
+              </p>
+              <ul className="space-y-4">
+                {[
+                  "Graphic designers creating transparent image assets",
+                  "Game developers requiring pixel-perfect sprites",
+                  "VFX artists extracting alpha mattes",
+                  "Product photographers working with realistic shadows",
+                  "Developers needing deterministic image processing"
+                ].map((item, i) => (
+                  <li key={i} className="flex items-center gap-3 text-obsidian/80 font-medium">
+                    <span className="w-6 h-6 rounded-full bg-violet/10 flex items-center justify-center text-violet">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><polyline points="20 6 9 17 4 12" /></svg>
+                    </span>
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="md:w-1/2 grid grid-cols-2 gap-4">
+              <div className="aspect-square bg-white rounded-2xl shadow-sm border border-obsidian/5 p-6 flex flex-col justify-center items-center text-center">
+                <div className="w-12 h-12 bg-violet/10 rounded-xl mb-4 text-violet flex items-center justify-center">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 19l7-7 3 3-7 7-3-3z" /><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z" /><path d="M2 2l7.586 7.586" /><circle cx="11" cy="11" r="2" /></svg>
+                </div>
+                <span className="font-bold text-obsidian">Designers</span>
+              </div>
+              <div className="aspect-square bg-white rounded-2xl shadow-sm border border-obsidian/5 p-6 flex flex-col justify-center items-center text-center translate-y-8">
+                <div className="w-12 h-12 bg-violet/10 rounded-xl mb-4 text-violet flex items-center justify-center">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polygon points="12 2 2 7 12 12 22 7 12 2" /><polyline points="2 17 12 22 22 17" /><polyline points="2 12 12 17 22 12" /></svg>
+                </div>
+                <span className="font-bold text-obsidian">Developers</span>
+              </div>
+              <div className="aspect-square bg-white rounded-2xl shadow-sm border border-obsidian/5 p-6 flex flex-col justify-center items-center text-center">
+                <div className="w-12 h-12 bg-violet/10 rounded-xl mb-4 text-violet flex items-center justify-center">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" /><circle cx="12" cy="13" r="4" /></svg>
+                </div>
+                <span className="font-bold text-obsidian">Photographers</span>
+              </div>
+              <div className="aspect-square bg-white rounded-2xl shadow-sm border border-obsidian/5 p-6 flex flex-col justify-center items-center text-center translate-y-8">
+                <div className="w-12 h-12 bg-violet/10 rounded-xl mb-4 text-violet flex items-center justify-center">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="2" y="3" width="20" height="14" rx="2" ry="2" /><line x1="8" y1="21" x2="16" y2="21" /><line x1="12" y1="17" x2="12" y2="21" /></svg>
+                </div>
+                <span className="font-bold text-obsidian">Artists</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* FAQ */}
+      <section id="faq" className="py-20 px-6">
+        <div className="max-w-3xl mx-auto">
+          <h2 className="text-3xl font-bold text-center text-obsidian mb-12 tracking-tight">Frequently Asked Questions</h2>
+          <div className="space-y-6">
+            {[
+              { q: "Is AlphaRemover free?", a: "Yes. The core version runs entirely in your browser and is free to use." },
+              { q: "Does AlphaRemover upload my images to the cloud?", a: "No. All image processing happens locally using the Canvas API. Your images are never transmitted to a server." },
+              { q: "Is my data safe?", a: "Yes. Since processing happens inside your browser, your images never leave your device." },
+              { q: "Does it use AI?", a: "No. AlphaRemover uses mathematical compositing equations — not machine learning or object detection." },
+              { q: "Is this better than AI background removers?", a: "For semi-transparent objects (glass, shadows, smoke, fluids), yes. AI tools often struggle to determine what is foreground vs background. AlphaRemover calculates the exact transparency value per pixel." },
+              { q: "Can it handle complex edges like hair or smoke?", a: "Yes — as long as you provide white and black versions, AlphaRemover reconstructs true semi-transparency with pixel-level precision." }
+            ].map((item, i) => (
+              <div key={i} className="bg-white rounded-xl border border-obsidian/5 p-6 hover:shadow-md transition-all">
+                <h3 className="font-bold text-obsidian text-lg mb-2">{item.q}</h3>
+                <p className="text-obsidian/60 leading-relaxed">{item.a}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
       <section id="extract" className="py-20 px-6">
         <div className="max-w-5xl mx-auto">
 
@@ -994,8 +1211,16 @@ export function App() {
       </section>
 
       {/* Footer */}
-      <footer className="py-12 text-center text-obsidian/30 text-sm">
-        <p>100% Client-Side Processing &bull; No Server Uploads &bull; No Watermark</p>
+      <footer className="py-12 px-6 text-center border-t border-obsidian/5 bg-white/50">
+        <div className="max-w-4xl mx-auto">
+          <p className="text-obsidian font-bold text-lg mb-4">AlphaRemover</p>
+          <p className="text-obsidian/60 text-sm leading-relaxed mb-6">
+            AlphaRemover is a professional-grade background remover online that extracts mathematically accurate alpha channels from images. Unlike AI-based tools, it provides deterministic, client-side transparency reconstruction with no cloud uploads and no quality loss.
+          </p>
+          <p className="text-obsidian/30 text-xs">
+            &copy; {new Date().getFullYear()} AlphaRemover. 100% Client-Side Processing &bull; No Server Uploads &bull; No Watermark
+          </p>
+        </div>
       </footer>
     </div>
   );
