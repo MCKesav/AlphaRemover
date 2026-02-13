@@ -498,13 +498,8 @@ export function App() {
       <nav className="fixed top-0 left-0 right-0 z-50 bg-cloud/80 backdrop-blur-md border-b border-obsidian/5">
         <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-violet flex items-center justify-center shadow-lg shadow-violet/20">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M12 3L20 7.5V16.5L12 21L4 16.5V7.5L12 3Z" />
-                <path d="M12 12L20 7.5" />
-                <path d="M12 12V21" />
-                <path d="M12 12L4 7.5" />
-              </svg>
+            <div className="w-10 h-10 rounded-lg flex items-center justify-center">
+              <img src="/alpharemover logo.png" alt="AlphaRemover Logo" className="w-full h-full object-contain" />
             </div>
             <span className="font-bold text-obsidian tracking-tight text-lg">AlphaRemover</span>
           </div>
@@ -682,7 +677,7 @@ export function App() {
           <h2 className="text-3xl font-bold text-center text-white mb-16 tracking-tight">Why Choose AlphaRemover?</h2>
           <div className="grid md:grid-cols-2 gap-12">
             <div>
-              <div className="flex items-center gap-3 mb-4 text-white/40">
+              <div className="flex items-center gap-3 mb-4 text-red-400">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" /></svg>
                 <h3 className="font-bold text-lg">The Problem with AI</h3>
               </div>
