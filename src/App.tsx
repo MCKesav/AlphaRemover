@@ -97,6 +97,117 @@ function highQualityDownscale(img: HTMLImageElement, maxDim: number): { canvas: 
   return { canvas: currentCanvas, width: currentW, height: currentH };
 }
 
+export const HERO_SAMPLES = [
+  {
+    white: "/sample-white.png",
+    black: "/sample-black.png",
+    result: "/sample-result.png",
+  },
+  {
+    white: "/sample-white-2.png",
+    black: "/sample-black-2.png",
+    result: "/sample-result-2.png",
+  }
+];
+
+interface SamplePreviewProps {
+  onTest: (whiteUrl: string, blackUrl: string) => void;
+  sampleIndex: number;
+}
+
+function SamplePreview({ onTest, sampleIndex }: SamplePreviewProps) {
+  const sample = HERO_SAMPLES[sampleIndex];
+
+  return (
+    <div className="flex justify-center mb-16">
+      <div className="group relative inline-flex flex-col md:flex-row gap-8 p-8 bg-white border border-obsidian/5 rounded-[2rem] shadow-2xl shadow-obsidian/5 hover:shadow-3xl hover:shadow-violet/10 transition-all duration-500 transform hover:-translate-y-2">
+
+        {/* White Input */}
+        <div className="flex flex-col items-center group/item transition-transform duration-300 hover:-translate-y-1">
+          <div className="w-80 h-64 md:w-96 md:h-72 rounded-2xl overflow-hidden border border-obsidian/10 bg-white shadow-sm flex items-center justify-center p-4 relative transition-shadow duration-300 group-hover/item:shadow-md">
+            <span className="absolute top-4 left-4 text-[11px] font-bold text-obsidian/40 uppercase tracking-widest bg-white/90 backdrop-blur-sm px-3 py-1.5 rounded-lg border border-obsidian/5 z-10 shadow-sm">Input 1</span>
+            <img src={sample.white} alt="White Background Input" className="w-full h-full object-contain" />
+
+            {/* Floating Label */}
+            <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 flex items-center gap-2 px-4 py-2 rounded-full bg-white/90 backdrop-blur-sm border border-obsidian/10 shadow-lg shadow-obsidian/5 z-20">
+              <span className="w-2.5 h-2.5 rounded-full border border-obsidian/10 bg-white shadow-sm" />
+              <span className="text-sm font-bold text-obsidian/80 tracking-tight">White BG</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Black Input */}
+        <div className="flex flex-col items-center group/item transition-transform duration-300 hover:-translate-y-1 delay-75">
+          <div className="w-80 h-64 md:w-96 md:h-72 rounded-2xl overflow-hidden border border-obsidian/10 bg-black shadow-sm flex items-center justify-center p-4 relative transition-shadow duration-300 group-hover/item:shadow-md">
+            <span className="absolute top-4 left-4 text-[11px] font-bold text-white/40 uppercase tracking-widest bg-white/10 backdrop-blur-md px-3 py-1.5 rounded-lg border border-white/5 z-10 shadow-sm">Input 2</span>
+            <img src={sample.black} alt="Black Background Input" className="w-full h-full object-contain" />
+
+            {/* Floating Label */}
+            <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 backdrop-blur-md border border-white/10 shadow-lg shadow-black/20 z-20">
+              <span className="w-2.5 h-2.5 rounded-full border border-white/10 bg-black shadow-sm" />
+              <span className="text-sm font-bold text-white/90 tracking-tight">Black BG</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Arrow */}
+        <div className="hidden md:flex items-center justify-center text-obsidian/10 w-12">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14" /><path d="M12 5l7 7-7 7" /></svg>
+        </div>
+
+        {/* Result */}
+        <div className="flex flex-col items-center relative group/result transition-transform duration-300 hover:-translate-y-1 delay-150">
+          <div className="absolute -top-5 -right-5 z-20 pointer-events-none">
+            <span className="flex h-10 w-10 relative">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-violet opacity-30"></span>
+              <span className="relative inline-flex rounded-full h-10 w-10 bg-violet shadow-lg shadow-violet/30 items-center justify-center">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12" /></svg>
+              </span>
+            </span>
+          </div>
+          <div className="w-80 h-64 md:w-96 md:h-72 rounded-2xl overflow-hidden border-2 border-violet/10 checkerboard shadow-xl shadow-violet/5 flex items-center justify-center p-4 relative group-hover/result:border-violet/30 transition-all duration-300 bg-white">
+            <span className="absolute top-4 left-4 text-[11px] font-bold text-violet bg-white/90 backdrop-blur-sm px-3 py-1.5 rounded-lg border border-violet/10 z-10 shadow-sm shadow-violet/5">Extracted</span>
+            <img src={sample.result} alt="Extracted Alpha" className="w-full h-full object-contain" />
+
+            {/* Floating Label */}
+            <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 flex items-center gap-2 px-4 py-2 rounded-full bg-violet/10 backdrop-blur-sm border border-violet/20 shadow-lg shadow-violet/10 z-20">
+              <span className="w-2.5 h-2.5 rounded-full bg-violet shadow-sm shadow-violet/20" />
+              <span className="text-sm font-bold text-violet tracking-tight">Transparent Alpha</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Hover Overlay */}
+        <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-500 bg-white/40 backdrop-blur-[2px] rounded-[2rem] z-30">
+          <div className="flex flex-row gap-4 pointer-events-auto transform translate-y-4 group-hover:translate-y-0 transition-all duration-300">
+            {/* Test Button */}
+            <button
+              onClick={() => onTest(sample.white, sample.black)}
+              className="bg-obsidian text-white font-bold px-6 py-3 rounded-xl shadow-2xl shadow-obsidian/20 hover:scale-105 active:scale-95 transition-all duration-200 flex items-center justify-center gap-2 whitespace-nowrap"
+            >
+              <span>Test Samples</span>
+              <div className="w-5 h-5 rounded-full bg-white/20 flex items-center justify-center">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+              </div>
+            </button>
+
+            {/* Upload Button */}
+            <a
+              href="#extract"
+              className="bg-white text-obsidian font-bold px-6 py-3 rounded-xl shadow-xl shadow-obsidian/10 hover:shadow-2xl hover:scale-105 active:scale-95 transition-all duration-200 flex items-center justify-center gap-2 whitespace-nowrap"
+            >
+              <span>Upload Own</span>
+              <div className="w-5 h-5 rounded-full bg-obsidian/10 flex items-center justify-center">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><polyline points="19 12 12 19 5 12"></polyline></svg>
+              </div>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function App() {
   // --- State ---
   const [batchMode, setBatchMode] = useState<BatchMode>("single");
@@ -104,6 +215,16 @@ export function App() {
   const [blackImages, setBlackImages] = useState<ImageData[]>([]);
   const [batchResults, setBatchResults] = useState<BatchResult[]>([]);
   const [resultUrl, setResultUrl] = useState<string | null>(null);
+
+  // Hero Sample State
+  const [heroSampleIndex] = useState(() => {
+    const stored = localStorage.getItem("heroSampleIndex");
+    return stored ? (parseInt(stored) + 1) % HERO_SAMPLES.length : 0;
+  });
+
+  useEffect(() => {
+    localStorage.setItem("heroSampleIndex", heroSampleIndex.toString());
+  }, [heroSampleIndex]);
   const [processingState, setProcessingState] = useState<ProcessingState>("idle");
   const [errorMsg, setErrorMsg] = useState("");
   const [progress, setProgress] = useState(0);
@@ -481,6 +602,59 @@ export function App() {
     ? (whiteImages.length > 0 && blackImages.length > 0)
     : (whiteImage && blackImage);
 
+  // --- Test Sample Logic ---
+  const loadSampleImages = async (whiteUrl: string, blackUrl: string) => {
+    try {
+      // Don't set "processing" here. Let the useEffect detect the new images
+      // and trigger extraction automatically when it sees bothReady is true.
+
+      // Load both images
+      const [whiteBlob, blackBlob] = await Promise.all([
+        fetch(whiteUrl).then(res => res.blob()),
+        fetch(blackUrl).then(res => res.blob())
+      ]);
+
+      const whiteFile = new File([whiteBlob], "sample-white.png", { type: "image/png" });
+      const blackFile = new File([blackBlob], "sample-black.png", { type: "image/png" });
+
+      const whiteImg = new Image();
+      const blackImg = new Image();
+
+      whiteImg.src = URL.createObjectURL(whiteBlob);
+      blackImg.src = URL.createObjectURL(blackBlob);
+
+      await Promise.all([
+        new Promise(resolve => whiteImg.onload = resolve),
+        new Promise(resolve => blackImg.onload = resolve)
+      ]);
+
+      setWhiteImages([{
+        url: whiteImg.src,
+        file: whiteFile,
+        width: whiteImg.width,
+        height: whiteImg.height
+      }]);
+
+      setBlackImages([{
+        url: blackImg.src,
+        file: blackFile,
+        width: blackImg.width,
+        height: blackImg.height
+      }]);
+
+      // Scroll to extractor
+      setTimeout(() => {
+        const uploadSection = document.getElementById("extract");
+        uploadSection?.scrollIntoView({ behavior: "smooth" });
+      }, 100);
+
+    } catch (err) {
+      console.error("Failed to load samples:", err);
+      setProcessingState("error");
+      setErrorMsg("Failed to load sample images.");
+    }
+  };
+
   // Auto-process when both images are ready
   useEffect(() => {
     if (bothReady && processingState === "idle") {
@@ -489,6 +663,7 @@ export function App() {
       }, 500);
       return () => clearTimeout(timer);
     }
+    // Added 'bothReady' as dependency to trigger auto-process after loadSampleImages updates state
   }, [bothReady, processingState, extractMatte]);
 
   // --- Render ---
@@ -503,49 +678,60 @@ export function App() {
             </div>
             <span className="font-bold text-obsidian tracking-tight text-lg">AlphaRemover</span>
           </div>
-          <div className="hidden sm:flex items-center gap-6 text-sm font-medium text-obsidian/60">
-            <a href="#how-it-works" className="hover:text-violet transition-colors">How It Works</a>
-            <a href="#features" className="hover:text-violet transition-colors">Features</a>
-            <a href="#faq" className="hover:text-violet transition-colors">FAQ</a>
-            <a href="#extract" className="hover:text-violet transition-colors">Extract</a>
+
+          <div className="hidden md:flex items-center gap-8">
+            <a href="#how-it-works" className="text-sm font-medium text-obsidian/60 hover:text-obsidian transition-colors">How It Works</a>
+            <a href="#features" className="text-sm font-medium text-obsidian/60 hover:text-obsidian transition-colors">Features</a>
+            <a href="#faq" className="text-sm font-medium text-obsidian/60 hover:text-obsidian transition-colors">FAQ</a>
+            <a href="#extract" className="text-sm font-medium text-obsidian/60 hover:text-obsidian transition-colors">Extract</a>
           </div>
         </div>
       </nav>
 
       {/* Hero */}
       <section className="pt-32 pb-20 px-6">
-        <div className="max-w-4xl mx-auto text-center animate-fade-in-up">
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-violet/8 text-violet text-sm font-semibold mb-8 border border-violet/10">
-            <span className="w-2 h-2 rounded-full bg-violet animate-pulse" />
-            Pixel-Perfect Image Transparency
+        <div className="max-w-7xl mx-auto text-center animate-fade-in-up">
+          <div className="max-w-4xl mx-auto">
+            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-violet/8 text-violet text-sm font-semibold mb-8 border border-violet/10">
+              <span className="w-2 h-2 rounded-full bg-violet animate-pulse" />
+              Pixel-Perfect Image Transparency
+            </div>
+
+            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-obsidian leading-tight tracking-tight mb-6">
+              Remove Background with
+              <br />
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-violet to-violet-dark">Pixel-Perfect Transparency</span>
+            </h1>
+
+            <p className="text-lg sm:text-xl text-obsidian/60 max-w-2xl mx-auto mb-10 leading-relaxed">
+              Extract mathematically accurate alpha channels directly in your browser — no AI artifacts, no cloud uploads, no watermarks.
+            </p>
           </div>
 
-          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-obsidian leading-tight tracking-tight mb-6">
-            Remove Background with
-            <br />
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-violet to-violet-dark">Pixel-Perfect Transparency</span>
-          </h1>
-
-          <p className="text-lg sm:text-xl text-obsidian/60 max-w-2xl mx-auto mb-10 leading-relaxed">
-            Extract mathematically accurate alpha channels directly in your browser — no AI artifacts, no cloud uploads, no watermarks.
-          </p>
+          {/* Sample UI Preview */}
+          <SamplePreview onTest={loadSampleImages} sampleIndex={heroSampleIndex} />
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-12">
-            <a
-              href="#extract"
+            <button
+              onClick={() => {
+                const sample = HERO_SAMPLES[heroSampleIndex];
+                loadSampleImages(sample.white, sample.black);
+              }}
               className="inline-flex items-center gap-2 px-8 py-4 bg-violet hover:bg-violet-hover text-white rounded-xl font-bold text-lg transition-all duration-200 shadow-xl shadow-violet/20 hover:shadow-2xl hover:shadow-violet/30 hover:-translate-y-1"
             >
-              Extract Transparency Now
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M7 17L17 7" />
-                <path d="M7 7H17V17" />
-              </svg>
-            </a>
+              Test Samples
+              <div className="w-5 h-5 rounded-full bg-white/20 flex items-center justify-center">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+              </div>
+            </button>
             <a
-              href="#how-it-works"
+              href="#extract"
               className="inline-flex items-center gap-2 px-8 py-4 bg-white hover:bg-obsidian/5 text-obsidian rounded-xl font-bold text-lg transition-all duration-200 border border-obsidian/10 hover:border-obsidian/20"
             >
-              Learn How It Works
+              Upload Own
+              <div className="w-5 h-5 rounded-full bg-obsidian/10 flex items-center justify-center">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><polyline points="19 12 12 19 5 12"></polyline></svg>
+              </div>
             </a>
           </div>
 
@@ -1205,15 +1391,26 @@ export function App() {
         </div>
       </section>
 
-      {/* Footer */}
-      <footer className="py-12 px-6 text-center border-t border-obsidian/5 bg-white/50">
-        <div className="max-w-4xl mx-auto">
-          <p className="text-obsidian font-bold text-lg mb-4">AlphaRemover</p>
-          <p className="text-obsidian/60 text-sm leading-relaxed mb-6">
-            AlphaRemover is a professional-grade background remover online that extracts mathematically accurate alpha channels from images. Unlike AI-based tools, it provides deterministic, client-side transparency reconstruction with no cloud uploads and no quality loss.
+      {/* Premium Footer Brand */}
+      <footer className="w-full bg-obsidian py-24 relative overflow-hidden mt-12">
+        <div className="absolute top-0 left-0 w-full h-px bg-gradient-to-r from-transparent via-white/10 to-transparent"></div>
+        <div className="max-w-4xl mx-auto flex flex-col items-center justify-center relative z-10">
+          <div className="relative group cursor-default">
+            <div className="absolute -inset-16 bg-white/5 rounded-full blur-3xl opacity-0 group-hover:opacity-100 transition-opacity duration-700"></div>
+            <img
+              src="/extracted-alpha-logo.png"
+              alt="AlphaRemover Logo"
+              className="w-48 h-48 sm:w-64 sm:h-64 object-contain brightness-0 invert drop-shadow-[0_0_25px_rgba(255,255,255,0.1)] mb-6 relative z-10 transition-transform duration-500 hover:scale-105"
+            />
+          </div>
+          <h2 className="text-xl font-bold text-white tracking-widest uppercase opacity-80 mb-8 font-sans">
+            AlphaRemover
+          </h2>
+          <p className="text-white/40 text-sm max-w-lg text-center leading-relaxed mb-8 px-6">
+            Professional-grade transparency reconstruction. 100% client-side, secure, and deterministic.
           </p>
-          <p className="text-obsidian/30 text-xs">
-            &copy; {new Date().getFullYear()} AlphaRemover. 100% Client-Side Processing &bull; No Server Uploads &bull; No Watermark
+          <p className="text-white/20 text-xs font-mono">
+            &copy; {new Date().getFullYear()} AlphaRemover
           </p>
         </div>
       </footer>
