@@ -110,6 +110,20 @@ export const HERO_SAMPLES = [
   }
 ];
 
+// Optimized WebP previews for fast hero section loading (~6-9 KB each vs 5-11 MB originals)
+const HERO_SAMPLE_PREVIEWS = [
+  {
+    white: "/sample-white-preview.webp",
+    black: "/sample-black-preview.webp",
+    result: "/sample-result-preview.webp",
+  },
+  {
+    white: "/sample-white-2-preview.webp",
+    black: "/sample-black-2-preview.webp",
+    result: "/sample-result-2-preview.webp",
+  }
+];
+
 interface SamplePreviewProps {
   onTest: (whiteUrl: string, blackUrl: string) => void;
   sampleIndex: number;
@@ -117,6 +131,7 @@ interface SamplePreviewProps {
 
 function SamplePreview({ onTest, sampleIndex }: SamplePreviewProps) {
   const sample = HERO_SAMPLES[sampleIndex];
+  const preview = HERO_SAMPLE_PREVIEWS[sampleIndex];
 
   return (
     <div className="flex justify-center mb-16">
@@ -126,7 +141,7 @@ function SamplePreview({ onTest, sampleIndex }: SamplePreviewProps) {
         <div className="flex flex-col items-center group/item transition-transform duration-300 hover:-translate-y-1">
           <div className="w-80 h-64 md:w-96 md:h-72 rounded-2xl overflow-hidden border border-obsidian/10 bg-white shadow-sm flex items-center justify-center p-4 relative transition-shadow duration-300 group-hover/item:shadow-md">
             <span className="absolute top-4 left-4 text-[11px] font-bold text-obsidian/40 uppercase tracking-widest bg-white/90 backdrop-blur-sm px-3 py-1.5 rounded-lg border border-obsidian/5 z-10 shadow-sm">Input 1</span>
-            <img src={sample.white} alt="White Background Input" className="w-full h-full object-contain" />
+            <img src={preview.white} alt="White Background Input" className="w-full h-full object-contain" loading="lazy" />
 
             {/* Floating Label */}
             <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 flex items-center gap-2 px-4 py-2 rounded-full bg-white/90 backdrop-blur-sm border border-obsidian/10 shadow-lg shadow-obsidian/5 z-20">
@@ -140,7 +155,7 @@ function SamplePreview({ onTest, sampleIndex }: SamplePreviewProps) {
         <div className="flex flex-col items-center group/item transition-transform duration-300 hover:-translate-y-1 delay-75">
           <div className="w-80 h-64 md:w-96 md:h-72 rounded-2xl overflow-hidden border border-obsidian/10 bg-black shadow-sm flex items-center justify-center p-4 relative transition-shadow duration-300 group-hover/item:shadow-md">
             <span className="absolute top-4 left-4 text-[11px] font-bold text-white/40 uppercase tracking-widest bg-white/10 backdrop-blur-md px-3 py-1.5 rounded-lg border border-white/5 z-10 shadow-sm">Input 2</span>
-            <img src={sample.black} alt="Black Background Input" className="w-full h-full object-contain" />
+            <img src={preview.black} alt="Black Background Input" className="w-full h-full object-contain" loading="lazy" />
 
             {/* Floating Label */}
             <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 backdrop-blur-md border border-white/10 shadow-lg shadow-black/20 z-20">
@@ -167,7 +182,7 @@ function SamplePreview({ onTest, sampleIndex }: SamplePreviewProps) {
           </div>
           <div className="w-80 h-64 md:w-96 md:h-72 rounded-2xl overflow-hidden border-2 border-violet/10 checkerboard shadow-xl shadow-violet/5 flex items-center justify-center p-4 relative group-hover/result:border-violet/30 transition-all duration-300 bg-white">
             <span className="absolute top-4 left-4 text-[11px] font-bold text-violet bg-white/90 backdrop-blur-sm px-3 py-1.5 rounded-lg border border-violet/10 z-10 shadow-sm shadow-violet/5">Extracted</span>
-            <img src={sample.result} alt="Extracted Alpha" className="w-full h-full object-contain" />
+            <img src={preview.result} alt="Extracted Alpha" className="w-full h-full object-contain" loading="lazy" />
 
             {/* Floating Label */}
             <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 flex items-center gap-2 px-4 py-2 rounded-full bg-violet/10 backdrop-blur-sm border border-violet/20 shadow-lg shadow-violet/10 z-20">
@@ -674,7 +689,7 @@ export function App() {
         <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-lg flex items-center justify-center">
-              <img src="/alpharemover logo.png" alt="AlphaRemover Logo" className="w-full h-full object-contain" />
+              <img src="/alpharemover-logo-opt.webp" alt="AlphaRemover Logo" className="w-full h-full object-contain" />
             </div>
             <span className="font-bold text-obsidian tracking-tight text-lg">AlphaRemover</span>
           </div>
@@ -899,11 +914,11 @@ export function App() {
               </thead>
               <tbody className="divide-y divide-obsidian/5">
                 {[
-                  { label: "Uses AI Guessing", alpha: false, ai: true },
+                  { label: "Prevents AI Guessing", alpha: true, ai: false },
                   { label: "Preserves Semi-Transparency", alpha: true, ai: false },
-                  { label: "Works Offline", alpha: true, ai: false },
+                  { label: "Works Locally", alpha: true, ai: false },
                   { label: "Pixel-Level Control", alpha: true, ai: false },
-                  { label: "Upload Required", alpha: false, ai: true },
+                  { label: "No Cloud Uploads", alpha: true, ai: false },
                 ].map((row, i) => (
                   <tr key={i} className="hover:bg-obsidian/[0.02]">
                     <td className="py-4 px-6 font-medium text-obsidian/80">{row.label}</td>
