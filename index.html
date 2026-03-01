@@ -1,24 +1,317 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" prefix="og: https://ogp.me/ns#">
 
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AlphaRemover</title>
+
+  <!-- Primary SEO -->
+  <title>AlphaRemover – Free Background Remover with Pixel-Perfect Transparency</title>
   <meta name="description"
-    content="Remove backgrounds with mathematically accurate alpha transparency. 100% client-side, no cloud uploads, no AI guessing. Create perfect transparent images instantly. Professional results for glass, hair, and smoke.">
+    content="Remove backgrounds with pixel-perfect alpha transparency. 100% client-side — no AI artifacts, no cloud uploads, no watermarks. Free online tool for glass, hair & smoke.">
+  <meta name="keywords"
+    content="remove background, transparent image, alpha channel extraction, background remover, client-side image processing, pixel-perfect transparency, remove white background, remove black background, alpha matte, compositing equation, free background remover, no AI background removal, transparent PNG, glass transparency, hair transparency, smoke transparency, online background remover">
   <link rel="canonical" href="https://alpharemover.mckesav.in/">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+  <meta name="author" content="MCKesav">
+
+  <!-- Open Graph / Facebook -->
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://alpharemover.mckesav.in/">
+  <meta property="og:title" content="AlphaRemover – Free Background Remover with Pixel-Perfect Transparency">
+  <meta property="og:description"
+    content="Extract mathematically accurate alpha channels in your browser. 100% client-side, no AI artifacts, no uploads, no watermarks. Free for glass, hair & smoke.">
+  <meta property="og:image" content="https://alpharemover.mckesav.in/og-preview.webp">
+  <meta property="og:image:alt" content="AlphaRemover showing white input, black input, and extracted transparent result side by side">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:type" content="image/webp">
+  <meta property="og:site_name" content="AlphaRemover">
+  <meta property="og:locale" content="en_US">
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="AlphaRemover – Pixel-Perfect Background Remover">
+  <meta name="twitter:description"
+    content="Remove backgrounds with mathematically accurate alpha transparency. 100% client-side, free, no AI guessing.">
+  <meta name="twitter:image" content="https://alpharemover.mckesav.in/og-preview.webp">
+  <meta name="twitter:image:alt" content="AlphaRemover background removal comparison">
+
+  <!-- Theme & App Meta -->
+  <meta name="theme-color" content="#685AFF">
+  <meta name="application-name" content="AlphaRemover">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="AlphaRemover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+
+  <!-- Fonts: preconnect + display=swap to prevent render-blocking -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="dns-prefetch" href="https://fonts.googleapis.com">
   <link
     href="https://fonts.googleapis.com/css2?family=IBM+Plex+Serif:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap"
-    rel="stylesheet">
+    rel="stylesheet"
+    media="print" onload="this.media='all'">
+  <noscript>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Serif:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+  </noscript>
+
+  <!-- Favicon -->
   <link rel="icon" type="image/webp" href="/alpharemover-logo-opt.webp">
+  <link rel="apple-touch-icon" href="/alpharemover-logo-opt.webp">
+
+  <!-- Google Verification -->
   <meta name="google-site-verification" content="GqJ0r22k1-26b6ubSTTzSagsp2KZVueyNI3Y2ukC8OI" />
+
+  <!-- JSON-LD: SoftwareApplication -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "AlphaRemover",
+    "description": "Remove backgrounds with mathematically accurate alpha transparency. 100% client-side background remover with pixel-perfect results for glass, hair, and smoke.",
+    "url": "https://alpharemover.mckesav.in/",
+    "applicationCategory": "MultimediaApplication",
+    "operatingSystem": "Web",
+    "browserRequirements": "Requires a modern browser with Canvas API support",
+    "softwareVersion": "1.0",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    },
+    "featureList": [
+      "Per-channel alpha extraction using compositing equations",
+      "100% client-side processing — images never leave your device",
+      "No AI or machine learning — deterministic pixel math",
+      "Batch processing up to 10 image pairs",
+      "Multi-step Lanczos downscaling for quality preservation",
+      "Supports PNG, JPG, WebP export",
+      "Live preview with customizable backgrounds",
+      "No watermarks, no sign-up required"
+    ],
+    "screenshot": "https://alpharemover.mckesav.in/sample-comparison.png"
+  }
+  </script>
+
+  <!-- JSON-LD: FAQPage -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Is AlphaRemover free?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. The core version runs entirely in your browser and is free to use. No sign-up required."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does AlphaRemover upload my images to the cloud?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "No. All image processing happens locally using the HTML5 Canvas API. Your images are never transmitted to any server."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Is my data safe with AlphaRemover?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. Since all processing happens inside your browser using client-side JavaScript, your images never leave your device. There is no server communication."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does AlphaRemover use AI or machine learning?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "No. AlphaRemover uses mathematical compositing equations (alpha = 1 - (C_white - C_black) / 255) to extract transparency — not machine learning, neural networks, or object detection."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Is AlphaRemover better than AI background removers?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "For semi-transparent objects like glass, shadows, smoke, and fluids — yes. AI tools often struggle to determine what is foreground vs background and produce jagged edges. AlphaRemover calculates the exact transparency value per pixel using deterministic math."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Can AlphaRemover handle complex edges like hair or smoke?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes — as long as you provide white-background and black-background versions of the same image, AlphaRemover reconstructs true semi-transparency with pixel-level precision. It excels at glass, hair, smoke, shadows, and reflections."
+        }
+      }
+    ]
+  }
+  </script>
+
+  <!-- JSON-LD: WebSite -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "name": "AlphaRemover",
+    "url": "https://alpharemover.mckesav.in/",
+    "description": "Free online tool to remove backgrounds with pixel-perfect alpha transparency using mathematical compositing equations."
+  }
+  </script>
+
+  <!-- JSON-LD: HowTo -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "HowTo",
+    "name": "How to Remove Background with Pixel-Perfect Transparency",
+    "description": "Extract mathematically accurate alpha channels from images using white and black background compositing.",
+    "totalTime": "PT1M",
+    "tool": {
+      "@type": "HowToTool",
+      "name": "AlphaRemover"
+    },
+    "step": [
+      {
+        "@type": "HowToStep",
+        "position": 1,
+        "name": "Prepare two versions of your image",
+        "text": "Render or photograph your subject on a pure white background and a pure black background. Both images must be the same dimensions."
+      },
+      {
+        "@type": "HowToStep",
+        "position": 2,
+        "name": "Upload both images to AlphaRemover",
+        "text": "Drop or select the white-background image in the left upload zone and the black-background image in the right upload zone."
+      },
+      {
+        "@type": "HowToStep",
+        "position": 3,
+        "name": "Download your transparent result",
+        "text": "AlphaRemover automatically extracts the alpha channel using per-pixel compositing math. Preview the result on different backgrounds and download as PNG or WebP."
+      }
+    ]
+  }
+  </script>
 </head>
 
 <body>
-  <div id="root"></div>
+  <div id="root">
+    <!--
+      Static SEO content — visible to crawlers before JavaScript executes.
+      React replaces this entirely when the app mounts.
+    -->
+    <header>
+      <nav aria-label="Main navigation">
+        <a href="https://alpharemover.mckesav.in/">AlphaRemover</a>
+        <a href="#how-it-works">How It Works</a>
+        <a href="#features">Features</a>
+        <a href="#faq">FAQ</a>
+        <a href="#extract">Extract</a>
+      </nav>
+    </header>
+
+    <main>
+      <section>
+        <h1>Remove Background with Pixel-Perfect Transparency</h1>
+        <p>Extract mathematically accurate alpha channels directly in your browser — no AI artifacts, no cloud uploads, no watermarks.</p>
+        <p>AlphaRemover is a free online background removal tool that uses mathematical compositing equations instead of AI guessing. It processes images 100% client-side in your browser with pixel-perfect precision — your images never leave your device.</p>
+      </section>
+
+      <section id="how-it-works">
+        <h2>How AlphaRemover Works</h2>
+        <p>AlphaRemover extracts true transparency by solving the compositing equation per pixel — not by guessing object boundaries.</p>
+        <h3>Step 1: Load Inputs</h3>
+        <p>Upload the same image rendered on a white background and a black background. We analyze the RGB values of each pixel in both versions.</p>
+        <h3>Step 2: Per-Channel Alpha Extraction</h3>
+        <p>Using the compositing equation α = 1 − (C_white − C_black) / 255, alpha is computed independently for R, G, and B channels. We take min(αR, αG, αB) to prevent color halos and ensure clean edges.</p>
+        <h3>Step 3: Recover Original Foreground Color</h3>
+        <p>The original foreground color is recovered via F = C_black / α, with safe division when alpha approaches zero. All values are clamped to produce artifact-free results.</p>
+      </section>
+
+      <section id="features">
+        <h2>Features</h2>
+        <ul>
+          <li><strong>100% Client-Side Processing</strong> — Your images never leave your device. No server uploads.</li>
+          <li><strong>Per-Channel Alpha Extraction</strong> — Mathematically precise transparency computed for each color channel independently.</li>
+          <li><strong>Batch Processing</strong> — Process up to 10 image pairs at once with configurable resolution limits.</li>
+          <li><strong>Auto Resize with Lanczos</strong> — Multi-step high-quality downscaling preserves detail when images exceed size limits.</li>
+          <li><strong>Live Preview</strong> — View extracted results on checkerboard, white, black, or custom color backgrounds.</li>
+          <li><strong>Free with No Watermarks</strong> — Professional-grade results at zero cost, no sign-up required.</li>
+        </ul>
+      </section>
+
+      <section id="why">
+        <h2>Why Choose AlphaRemover Over AI Background Removers?</h2>
+        <p>Most background removal tools use AI object detection which fails on semi-transparent objects, produces jagged edges, and requires uploading your private images to a server.</p>
+        <p>AlphaRemover uses deterministic per-pixel math. This preserves complex transparency including shadows, reflections, glass, hair, and smoke — and runs entirely in your browser. Your images never leave your device.</p>
+
+        <h3>AlphaRemover vs AI Background Removers Comparison</h3>
+        <table>
+          <thead><tr><th>Feature</th><th>AlphaRemover</th><th>AI Removers</th></tr></thead>
+          <tbody>
+            <tr><td>Prevents AI Guessing</td><td>Yes</td><td>No</td></tr>
+            <tr><td>Preserves Semi-Transparency</td><td>Yes</td><td>No</td></tr>
+            <tr><td>Works Locally (No Upload)</td><td>Yes</td><td>No</td></tr>
+            <tr><td>Pixel-Level Control</td><td>Yes</td><td>No</td></tr>
+            <tr><td>No Cloud Uploads Required</td><td>Yes</td><td>No</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section>
+        <h2>Built for Professionals Who Need Precision</h2>
+        <p>If you need accurate transparency — not AI guessing — AlphaRemover is built for you.</p>
+        <ul>
+          <li>Graphic designers creating transparent image assets</li>
+          <li>Game developers requiring pixel-perfect sprites</li>
+          <li>VFX artists extracting alpha mattes</li>
+          <li>Product photographers working with realistic shadows</li>
+          <li>Developers needing deterministic image processing</li>
+        </ul>
+      </section>
+
+      <section id="faq">
+        <h2>Frequently Asked Questions</h2>
+        <h3>Is AlphaRemover free?</h3>
+        <p>Yes. The core version runs entirely in your browser and is free to use. No sign-up required.</p>
+        <h3>Does AlphaRemover upload my images to the cloud?</h3>
+        <p>No. All image processing happens locally using the HTML5 Canvas API. Your images are never transmitted to any server.</p>
+        <h3>Is my data safe?</h3>
+        <p>Yes. Since all processing happens inside your browser, your images never leave your device.</p>
+        <h3>Does AlphaRemover use AI?</h3>
+        <p>No. AlphaRemover uses mathematical compositing equations — not machine learning or object detection.</p>
+        <h3>Is this better than AI background removers?</h3>
+        <p>For semi-transparent objects like glass, shadows, smoke, and fluids — yes. AI tools often struggle to determine foreground vs background. AlphaRemover calculates the exact transparency value per pixel.</p>
+        <h3>Can it handle complex edges like hair or smoke?</h3>
+        <p>Yes — as long as you provide white and black background versions, AlphaRemover reconstructs true semi-transparency with pixel-level precision.</p>
+      </section>
+
+      <section id="extract">
+        <h2>Upload Your Images</h2>
+        <p>Drop or select the same image rendered on white and black backgrounds to extract pixel-perfect transparency.</p>
+      </section>
+    </main>
+
+    <footer>
+      <p>© 2026 AlphaRemover — Professional-grade transparency reconstruction. 100% client-side, secure, and deterministic.</p>
+    </footer>
+  </div>
+
+  <noscript>
+    <style>
+      #root > header, #root > main, #root > footer { display: block; max-width: 800px; margin: 0 auto; padding: 1rem; font-family: 'IBM Plex Serif', Georgia, serif; }
+      #root h1 { font-size: 2rem; margin-bottom: 0.5rem; }
+      #root h2 { font-size: 1.5rem; margin-top: 2rem; }
+      #root h3 { font-size: 1.2rem; margin-top: 1rem; }
+    </style>
+  </noscript>
+
   <script type="module" src="/src/main.tsx"></script>
 </body>
 

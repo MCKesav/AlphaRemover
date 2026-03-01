@@ -62,4 +62,34 @@ if (fs.existsSync(logoInput)) {
     console.log(`✅ Logo: ${(origSize / 1024 / 1024).toFixed(1)}MB → ${(newSize / 1024).toFixed(0)}KB (${((1 - newSize / origSize) * 100).toFixed(0)}% smaller)`);
 }
 
-console.log('\n🎉 Done! Preview images and logo optimized.');
+// --- 3. Create optimized Footer Logo (WebP) ---
+const footerLogoInput = path.join(PUBLIC, 'extracted-alpha-logo.png');
+const footerLogoOutput = path.join(PUBLIC, 'extracted-alpha-logo-opt.webp');
+
+if (fs.existsSync(footerLogoInput)) {
+    await sharp(footerLogoInput)
+        .resize({ width: 512, height: 512, fit: 'inside', withoutEnlargement: true })
+        .webp({ quality: 85, effort: 6 })
+        .toFile(footerLogoOutput);
+
+    const origSize = fs.statSync(footerLogoInput).size;
+    const newSize = fs.statSync(footerLogoOutput).size;
+    console.log(`✅ Footer Logo: ${(origSize / 1024 / 1024).toFixed(1)}MB → ${(newSize / 1024).toFixed(0)}KB (${((1 - newSize / origSize) * 100).toFixed(0)}% smaller)`);
+}
+
+// --- 4. Create OG Preview Image (1200x630 for social media sharing) ---
+const ogInput = path.join(PUBLIC, 'sample-comparison.png');
+const ogOutput = path.join(PUBLIC, 'og-preview.webp');
+
+if (fs.existsSync(ogInput)) {
+    await sharp(ogInput)
+        .resize({ width: 1200, height: 630, fit: 'cover' })
+        .webp({ quality: 85, effort: 6 })
+        .toFile(ogOutput);
+
+    const origSize = fs.statSync(ogInput).size;
+    const newSize = fs.statSync(ogOutput).size;
+    console.log(`✅ OG Preview: ${(origSize / 1024).toFixed(0)}KB → ${(newSize / 1024).toFixed(0)}KB (${((1 - newSize / origSize) * 100).toFixed(0)}% smaller)`);
+}
+
+console.log('\n🎉 Done! Preview images, logos, and OG image optimized.');

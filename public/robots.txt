@@ -1,0 +1,6 @@
+# AlphaRemover - https://alpharemover.mckesav.in/
+User-agent: *
+Allow: /
+
+# Sitemap
+Sitemap: https://alpharemover.mckesav.in/sitemap.xml

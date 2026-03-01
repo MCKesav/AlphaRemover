@@ -685,11 +685,11 @@ export function App() {
   return (
     <div className="min-h-screen bg-cloud font-serif">
       {/* Nav */}
-      <nav className="fixed top-0 left-0 right-0 z-50 bg-cloud/80 backdrop-blur-md border-b border-obsidian/5">
+      <nav aria-label="Main navigation" className="fixed top-0 left-0 right-0 z-50 bg-cloud/80 backdrop-blur-md border-b border-obsidian/5">
         <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-lg flex items-center justify-center">
-              <img src="/alpharemover-logo-opt.webp" alt="AlphaRemover Logo" className="w-full h-full object-contain" />
+              <img src="/alpharemover-logo-opt.webp" alt="AlphaRemover — Free pixel-perfect background removal tool" className="w-full h-full object-contain" fetchPriority="high" width="40" height="40" />
             </div>
             <span className="font-bold text-obsidian tracking-tight text-lg">AlphaRemover</span>
           </div>
@@ -703,8 +703,9 @@ export function App() {
         </div>
       </nav>
 
+      <main>
       {/* Hero */}
-      <section className="pt-32 pb-20 px-6">
+      <section aria-label="Hero" className="pt-32 pb-20 px-6">
         <div className="max-w-7xl mx-auto text-center animate-fade-in-up">
           <div className="max-w-4xl mx-auto">
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-violet/8 text-violet text-sm font-semibold mb-8 border border-violet/10">
@@ -924,14 +925,14 @@ export function App() {
                     <td className="py-4 px-6 font-medium text-obsidian/80">{row.label}</td>
                     <td className="py-4 px-6">
                       {row.alpha
-                        ? <svg className="w-6 h-6 text-green-500 bg-green-100 rounded p-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><polyline points="20 6 9 17 4 12" /></svg>
-                        : <svg className="w-6 h-6 text-red-500 bg-red-100 rounded p-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
+                        ? <><svg aria-hidden="true" className="w-6 h-6 text-green-500 bg-green-100 rounded p-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><polyline points="20 6 9 17 4 12" /></svg><span className="sr-only">Yes</span></>
+                        : <><svg aria-hidden="true" className="w-6 h-6 text-red-500 bg-red-100 rounded p-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg><span className="sr-only">No</span></>
                       }
                     </td>
                     <td className="py-4 px-6">
                       {row.ai
-                        ? <svg className="w-6 h-6 text-green-500/50 bg-green-100/50 rounded p-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><polyline points="20 6 9 17 4 12" /></svg>
-                        : <svg className="w-6 h-6 text-red-500/50 bg-red-100/50 rounded p-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
+                        ? <><svg aria-hidden="true" className="w-6 h-6 text-green-500/50 bg-green-100/50 rounded p-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><polyline points="20 6 9 17 4 12" /></svg><span className="sr-only">Yes</span></>
+                        : <><svg aria-hidden="true" className="w-6 h-6 text-red-500/50 bg-red-100/50 rounded p-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg><span className="sr-only">No</span></>
                       }
                     </td>
                   </tr>
@@ -1406,6 +1407,7 @@ export function App() {
         </div>
       </section>
 
+      </main>
       {/* Premium Footer Brand */}
       <footer className="w-full bg-obsidian py-24 relative overflow-hidden mt-12">
         <div className="absolute top-0 left-0 w-full h-px bg-gradient-to-r from-transparent via-white/10 to-transparent"></div>
@@ -1413,14 +1415,17 @@ export function App() {
           <div className="relative group cursor-default">
             <div className="absolute -inset-16 bg-white/5 rounded-full blur-3xl opacity-0 group-hover:opacity-100 transition-opacity duration-700"></div>
             <img
-              src="/extracted-alpha-logo.png"
-              alt="AlphaRemover Logo"
+              src="/extracted-alpha-logo-opt.webp"
+              alt="AlphaRemover — Professional transparency reconstruction tool"
               className="w-48 h-48 sm:w-64 sm:h-64 object-contain brightness-0 invert drop-shadow-[0_0_25px_rgba(255,255,255,0.1)] mb-6 relative z-10 transition-transform duration-500 hover:scale-105"
+              loading="lazy"
+              width="256"
+              height="256"
             />
           </div>
-          <h2 className="text-xl font-bold text-white tracking-widest uppercase opacity-80 mb-8 font-sans">
+          <p className="text-xl font-bold text-white tracking-widest uppercase opacity-80 mb-8 font-sans">
             AlphaRemover
-          </h2>
+          </p>
           <p className="text-white/40 text-sm max-w-lg text-center leading-relaxed mb-8 px-6">
             Professional-grade transparency reconstruction. 100% client-side, secure, and deterministic.
           </p>
